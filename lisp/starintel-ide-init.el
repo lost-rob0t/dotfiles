@@ -15,10 +15,10 @@
 (when (file-exists-p (expand-file-name "starintel-ide.el" starintel-ide-source-dir))
   (add-to-list 'load-path starintel-ide-source-dir)
   ;; The Consortium emacs stack (client/process/session/config/ui).
-  ;; Points at the fix-daemon-stderr worktree (consortium PR #8) until
-  ;; it merges; then revert to /home/unseen/starintel/consortium/emacs.
+  ;; Primary checkout: PR #9 (ADE slices + modes + zai Coding Plan)
+  ;; merged exact-head at 751c820 (verified head d2fd0ba).
   (add-to-list 'load-path
-               "/home/unseen/git/worktrees/consortium-fix-daemon-stderr/emacs")
+               "/home/unseen/starintel/consortium/emacs")
   (require 'starintel-ide)
 
   ;; Provider: z.ai GLM Coding Plan (plan quota only). Secret comes from
