@@ -1,0 +1,63 @@
+#+TITLE: Dotfiles Wiki - Consortium ADE
+#+STARTUP: overview
+#+OPTIONS: toc:2 num:nil
+
+* What it is
+
+Consortium is the sole AI workflow authority; Emacs is its face.  All
+AI flows through the daemon (emacs client -> NDJSON session ->
+consortium daemon -> Prolog-RLM -> provider).  The provider is the
+z.ai GLM Coding Plan; the secret lives in auth-source
+(~/.authinfo.gpg, machine api.z.ai, login opencode) or the ZAI_API_KEY
+env var — never in repo files.
+
+Canonical source: https://git.starintel.actor/starintel-labs/consortium
+(GitHub lost-rob0t/consortium is archived read-only.)
+
+* Workflow modes
+
+| Mode                | Meaning                                    | Default where |
+|---------------------+--------------------------------------------+---------------|
+| direct              | one budgeted chat turn                     | ADE surfaces  |
+| symbolic            | one bounded symbolic pass                  | opt-in        |
+| symbolic_recursive  | bounded symbolic cycles (done flag + cap)  | opt-in        |
+| adadr               | full gated analyze..verify pipeline        | daemon task runs |
+
+ADARD is opt-in: interactive surfaces (chat, region commands) NEVER
+run the six-phase machine unless you ask.
+
+* Operator surface (consortium-ade-mode, prefix C-c c)
+
+| Key    | Command                          | Notes                     |
+|--------+----------------------------------+---------------------------|
+| C-c c c | M-x consortium-rlm-chat          | gptel-style chat buffer; RET sends a direct-mode run |
+| C-c c p | M-x consortium-rlm-panel         | *consortium* side panel: messages, approvals (a/d or RET), questions, proposals, usage; polls the shared session |
+| C-c c e | explain region                   | direct mode, result in panel |
+| C-c c d | docs for region                  | direct mode               |
+| C-c c r | propose region refactor          | panel output; NOT applied automatically |
+| C-c c a | apply last refactor              | explicit human confirm    |
+| C-c c i | toggle ghost text (cghost)       | TAB accepts, any edit or C-g discards |
+| C-c c s | send task                        | ADARD-style task run (uses configured mode) |
+
+M-x consortium opens the transient menu (same commands).
+
+* Host tools (agents seeing the machine)
+
+Free tools registered in the client registry: host_read_buffer,
+host_list_buffers, host_project_files, host_list_runs.  Region
+commands attach bounded buffer context automatically.
+
+* Wiring
+
+- starintel-ide-init.el loads the Consortium emacs stack.  After PR
+  starintel-labs/consortium#9 merges, flip its load-path from the
+  consortium-fix-daemon-stderr worktree to
+  ~/starintel/consortium/emacs.
+- Daemon binary: nix build consortium#consortium (wrapped at
+  ~/.local/bin/consortium).
+
+* Budgets and authority
+
+Every model call is a run with a budget; model output is data;
+external effects need admitted tool paths.  Never run against a
+provider without an explicit budget option.
