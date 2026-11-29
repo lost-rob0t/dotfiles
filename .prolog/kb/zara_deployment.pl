@@ -22,6 +22,9 @@ zara_deployment_trap(systemd_dropin_execstart_override,
 zara_deployment_state(active, date(2026, 11, 17),
     [zara-server, zara-pair, zara-wake, zara-desktop],
     execstart(k1hmv0w5zarathushtra_full, remote_tcp_6060_securitydir)).
+zara_deployment_state(active, date(2026, 11, 28),
+    [zara-server, zara-pair, zara-wake, zara-desktop],
+    execstart('8z8qz7lzarathushtra_full', remote_tcp_6060_securitydir)).
 zara_server_degraded_scope(llm_credentials_only,
     'OPENROUTER_API_KEY not wired into server unit env; voice+Prolog unaffected').
 
@@ -70,10 +73,6 @@ lease_restart_guard_verified(behaviour, exit_2_fails_once_without_restart_schedu
 %% Deployed 2026-11-28 on flake host (pin bump cd6bde72 -> ec05d1a3 via
 %% github lost-rob0t/zara PR #1547, cherry-picked from forgejo nsaspy/zara
 %% PR #385 merged as 7a81bbef; other lock inputs preserved).
-%% zarathushtra-full store path k1hmv0w5 -> 8z8qz7l; unit guard
 %% RestartPreventExitStatus=2 verified live: installed binary exits 2
 %% naming lease owner pid/cmdline; wake handshake against new daemon OK.
-zara_deployment_state(active, date(2026, 11, 28),
-    [zara-server, zara-pair, zara-wake, zara-desktop],
-    execstart('8z8qz7lzarathushtra_full', remote_tcp_6060_securitydir)).
 lease_forensics_shipped(rev_ec05d1a3, owner_pid_start_cmdline_in_already_running_error).
