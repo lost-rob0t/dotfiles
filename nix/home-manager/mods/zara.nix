@@ -280,6 +280,9 @@ in
         EnvironmentFile = lib.optional (cfg.server.environmentFile != null) cfg.server.environmentFile;
         Restart = "on-failure";
         RestartSec = 5;
+        # Exit 2 means another zara-server already owns the runtime lease; that is
+        # a benign skip, not a failure to recover from, so systemd must not restart-loop.
+        RestartPreventExitStatus = 2;
         UMask = "0077";
       };
       Install.WantedBy = [ "default.target" ];

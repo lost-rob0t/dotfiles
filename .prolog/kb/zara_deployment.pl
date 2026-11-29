@@ -58,3 +58,11 @@ zara_plugin_startup_failure('zara-discord', improper_token_passed,
 zara_upstream_issue(1527, startup_degraded_warning, 'optional OpenAI credentials absent marks whole runtime degraded').
 zara_upstream_issue(1528, kb_intents_discontiguous, 'python_skill_intent/3 needs :- discontiguous (intents.pl:121 vs :160)').
 zara_upstream_issue(1492, voice_ingress_queue_full, 'evidence comment added: 13 terminal failures/90min with tts endpoint disabled').
+
+%% Verified 2026-11-28: zara-server crash-loop hardening.
+%% Rogue dev servers holding the runtime lease made the unit exit 2
+%% ("already running") ~6045 times in one day under Restart=on-failure.
+%% Guard applied: RestartPreventExitStatus = 2 on zara-server only
+%% (wake exit-2 "daemon unreachable" must keep retrying).
+lease_restart_guard(RestartPreventExitStatus, 2, zara_server_only).
+lease_restart_guard_verified(behaviour, exit_2_fails_once_without_restart_scheduling).
