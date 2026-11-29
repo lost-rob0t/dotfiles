@@ -75,5 +75,5 @@ lease_restart_guard_verified(behaviour, exit_2_fails_once_without_restart_schedu
 %% naming lease owner pid/cmdline; wake handshake against new daemon OK.
 zara_deployment_state(active, date(2026, 11, 28),
     [zara-server, zara-pair, zara-wake, zara-desktop],
-    execstart(8z8qz7lzarathushtra_full, remote_tcp_6060_securitydir)).
+    execstart('8z8qz7lzarathushtra_full', remote_tcp_6060_securitydir)).
 lease_forensics_shipped(rev_ec05d1a3, owner_pid_start_cmdline_in_already_running_error).
