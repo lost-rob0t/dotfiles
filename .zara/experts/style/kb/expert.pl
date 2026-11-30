@@ -7,6 +7,7 @@
       style_source/4,
       style_revision/2,
       style_rules/4,
+      style_findings/4,
       provider_policy/1,
       max_model_calls/1,
       model_calls/1
@@ -15,6 +16,8 @@
 :- use_module('../../../style/project', []).
 :- use_module('../../../style/languages/nix', []).
 :- use_module('../../../style/languages/bash', []).
+:- use_module('../../../style/languages/python', []).
+:- use_module('../../../style/languages/prolog', []).
 
 expert_id('zara:expert/style').
 source_owner('lost-rob0t/dotfiles#292').
@@ -25,6 +28,8 @@ supports_operation(explain).
 
 supported_language(nix).
 supported_language(bash).
+supported_language(python).
+supported_language(prolog).
 
 style_source(project_global, any,
              '.zara/style/project.pl', Revision) :-
@@ -35,6 +40,12 @@ style_source(project_language, nix,
 style_source(project_language, bash,
              '.zara/style/languages/bash.pl', Revision) :-
     dotfiles_bash_style:style_revision(Revision).
+style_source(project_language, python,
+             '.zara/style/languages/python.pl', Revision) :-
+    dotfiles_python_style:style_revision(Revision).
+style_source(project_language, prolog,
+             '.zara/style/languages/prolog.pl', Revision) :-
+    dotfiles_prolog_style:style_revision(Revision).
 
 style_revision(project, Revision) :-
     dotfiles_project_style:style_revision(Revision).
@@ -42,6 +53,10 @@ style_revision(nix, Revision) :-
     dotfiles_nix_style:style_revision(Revision).
 style_revision(bash, Revision) :-
     dotfiles_bash_style:style_revision(Revision).
+style_revision(python, Revision) :-
+    dotfiles_python_style:style_revision(Revision).
+style_revision(prolog, Revision) :-
+    dotfiles_prolog_style:style_revision(Revision).
 
 % Produce only inert, closed style-rule data. Precedence, conflict handling and
 % resolution remain owned by Prolog-RLM style_overlay_resolve/3. Project identity
@@ -84,18 +99,19 @@ project_rule(ProjectId, Generation, Rule) :-
         overrides:[]
     }.
 
-language_rule(ProjectId, Generation, nix, Rule) :-
-    dotfiles_nix_style:style_revision(Revision),
-    dotfiles_nix_style:style_rule(Category, Key, Preferred),
-    dotfiles_nix_style:style_provenance(Category, Source, Kind, Revision),
-    language_rule_dict(ProjectId, Generation, nix, Category, Key, Preferred,
+language_rule(ProjectId, Generation, Language, Rule) :-
+    supported_language(Language),
+    language_style_module(Language, Module),
+    Module:style_revision(Revision),
+    Module:style_rule(Category, Key, Preferred),
+    Module:style_provenance(Category, Source, Kind, Revision),
+    language_rule_dict(ProjectId, Generation, Language, Category, Key, Preferred,
                        Source, Kind, Revision, Rule).
-language_rule(ProjectId, Generation, bash, Rule) :-
-    dotfiles_bash_style:style_revision(Revision),
-    dotfiles_bash_style:style_rule(Category, Key, Preferred),
-    dotfiles_bash_style:style_provenance(Category, Source, Kind, Revision),
-    language_rule_dict(ProjectId, Generation, bash, Category, Key, Preferred,
-                       Source, Kind, Revision, Rule).
+
+language_style_module(nix, dotfiles_nix_style).
+language_style_module(bash, dotfiles_bash_style).
+language_style_module(python, dotfiles_python_style).
+language_style_module(prolog, dotfiles_prolog_style).
 
 language_rule_dict(ProjectId, Generation, Language, Category, Key, Preferred,
                    Source, Kind, Revision, Rule) :-
@@ -119,6 +135,39 @@ language_rule_dict(ProjectId, Generation, Language, Category, Key, Preferred,
         overrides:[]
     }.
 
+%% style_findings(+ProjectId, +Generation, +Obs, -Finding)
+%%
+%% Mechanical, model-free gate findings for one observation term
+%% obs(Language, Kind, Path, Line, Text) as emitted by the style git hook
+%% (Kind in added_line|file_added; file_added carries Line=0 and an empty
+%% Text). Each finding maps to a declared style_rule(Category, Key, Preferred)
+%% in the language pack and carries the pack revision. Unsupported languages
+%% yield no findings: the gate cannot know rules it does not have.
+
+style_findings(ProjectId, Generation, obs(Language, Kind, Path, Line, Text), Finding) :-
+    valid_project_identity(ProjectId),
+    integer(Generation),
+    Generation >= 0,
+    supported_language(Language),
+    language_style_module(Language, Module),
+    text_atom(Path, PathAtom),
+    text_atom(Text, TextAtom),
+    catch(Module:style_finding(obs(Language, Kind, PathAtom, Line, TextAtom),
+                               Category, Key, PathAtom, Line, Preferred),
+          _, fail),
+    rule_identity(Language, Category, Key, Id),
+    rule_check(Category, Key, Check),
+    Module:style_revision(Revision),
+    Finding = finding{
+        id:Id,
+        language:Language,
+        check:Check,
+        path:PathAtom,
+        line:Line,
+        preferred:Preferred,
+        revision:Revision
+    }.
+
 rule_identity(Scope, Category, Key, Id) :-
     atomic_list_concat([dotfiles, Scope, Category, Key], '.', Id).
 
@@ -128,6 +177,9 @@ rule_check(Category, Key, Check) :-
 valid_project_identity(ProjectId) :-
     atomic(ProjectId),
     ProjectId \== ''.
+
+text_atom(Text, Atom) :-
+    atom_string(Atom, Text).
 
 provider_policy(disabled).
 max_model_calls(0).
