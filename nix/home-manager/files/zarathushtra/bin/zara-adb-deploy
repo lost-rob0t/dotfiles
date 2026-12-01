@@ -67,7 +67,7 @@ last=""
 if [[ -f "$STATE_FILE" ]]; then
   last="$(cat "$STATE_FILE")"
 fi
-if [[ "$tip" == "$last" ]]; then
+if [[ "$tip" == "$last" || "$last" == "blocked:$tip" ]]; then
   exit 0
 fi
 
@@ -93,7 +93,21 @@ DEPLOY_STEP="build phone APK"
 
 # --- install, verify, launch ----------------------------------------------
 DEPLOY_STEP="install apk"
-adb -s "$phone" install -r "$APK"
+install_rc=0
+install_out="$(adb -s "$phone" install -r "$APK" 2>&1)" || install_rc=$?
+if [[ "$install_out" == *INSTALL_FAILED_UPDATE_INCOMPATIBLE* ]]; then
+  # The installed app came from a different signing lineage (e.g. a CI
+  # build). Record a blocked marker so the timer stays quiet instead of
+  # rebuilding and re-notifying every tick; migrating requires one manual
+  # uninstall, after which this shim owns the signature lineage again.
+  printf 'blocked:%s\n' "$tip" >"$STATE_FILE"
+  notify "Zara master deploy blocked" "ai.zara.app signature mismatch; uninstall it once, then rerun zara-adb-deploy"
+  exit 0
+fi
+if [[ "$install_rc" -ne 0 ]]; then
+  printf '%s\n' "$install_out" >&2
+  exit "$install_rc"
+fi
 
 DEPLOY_STEP="verify package"
 adb -s "$phone" shell pm path "$PACKAGE" >/dev/null
