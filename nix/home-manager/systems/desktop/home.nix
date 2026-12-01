@@ -28,6 +28,8 @@
     port = 4096;
   };
 
+  opencode.nanoGpt.enable = true;
+
   opencodeSecurity.enable = true;
 
   hackmode.enable = true;
