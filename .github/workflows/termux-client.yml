@@ -14,8 +14,6 @@ on:
       - 'scripts/termux-starintel-client*'
       - 'tests/termux-client.py'
       - 'nix/packages/starintel-admin/**'
-permissions:
-  contents: read
 jobs:
   client-contract:
     runs-on: ubuntu-latest

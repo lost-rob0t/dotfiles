@@ -19,8 +19,6 @@ on:
       - "lisp/llm/ai-agent-tool-result-test.el"
       - ".github/workflows/gptel-tool-results.yml"
 
-permissions:
-  contents: read
 
 jobs:
   tool-result-tests:

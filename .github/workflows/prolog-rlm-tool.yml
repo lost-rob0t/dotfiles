@@ -21,8 +21,6 @@ on:
       - ".github/scripts/check-prolog-rlm-bridge.sh"
       - ".github/workflows/prolog-rlm-tool.yml"
 
-permissions:
-  contents: read
 
 jobs:
   prolog-rlm-tool:

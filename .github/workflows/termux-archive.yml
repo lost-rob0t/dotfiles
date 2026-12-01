@@ -14,8 +14,6 @@ on:
       - 'scripts/termux-starintel*'
       - 'tests/termux-services.py'
       - 'tests/termux-upstream.py'
-permissions:
-  contents: read
 jobs:
   host-contract:
     runs-on: ubuntu-latest
