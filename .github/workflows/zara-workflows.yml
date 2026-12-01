@@ -44,8 +44,6 @@ on:
       - 'docs/wiki/zara-android-automation.org'
       - 'docs/wiki/index.org'
 
-permissions:
-  contents: read
 
 jobs:
   contract:

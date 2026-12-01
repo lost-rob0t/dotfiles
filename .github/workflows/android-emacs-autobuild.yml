@@ -13,9 +13,6 @@ on:
       - ".emacs-profiles.el"
       - "emacs/profiles.org"
 
-permissions:
-  actions: write
-  contents: read
 
 concurrency:
   group: android-emacs-auto-build

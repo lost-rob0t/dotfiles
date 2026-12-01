@@ -13,8 +13,6 @@ on:
     tags:
       - "android-emacs-v*"
 
-permissions:
-  contents: write
 
 env:
   EMACS_REF: emacs-30.2

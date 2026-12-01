@@ -8,8 +8,6 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: write
 
 concurrency:
   group: logos-iso-${{ github.ref }}

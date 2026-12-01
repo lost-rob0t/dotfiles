@@ -29,8 +29,6 @@ on:
       - 'nix/home-manager/mods/kb-roam.nix'
       - 'nix/home-manager/files/opencode-agents/**'
 
-permissions:
-  contents: read
 
 jobs:
   test:

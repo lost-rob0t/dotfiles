@@ -7,9 +7,6 @@ on:
       - master
       - agent/**
 
-permissions:
-  contents: read
-  pull-requests: write
 
 jobs:
   workflows:
