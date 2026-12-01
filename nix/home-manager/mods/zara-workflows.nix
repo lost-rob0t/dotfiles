@@ -45,6 +45,18 @@ let
       exec ${pairPython}/bin/python3 ${../files/zarathushtra/bin/zara-adb-pair} "$@"
     '';
   };
+  adbDeploy = pkgs.writeShellApplication {
+    name = "zara-adb-deploy";
+    runtimeInputs = [
+      pkgs.android-tools
+      pkgs.coreutils
+      pkgs.git
+      pkgs.libnotify
+      pkgs.nix
+      pkgs.util-linux
+    ];
+    text = builtins.readFile ../files/zarathushtra/bin/zara-adb-deploy;
+  };
   zaraDev = pkgs.writeShellApplication {
     name = "zara-dev";
     runtimeInputs = [ pkgs.systemd ];
@@ -54,6 +66,13 @@ in
 {
   options.zara.workflows = {
     enable = lib.mkEnableOption "operator Zara desktop/voice workflow configuration";
+
+    adbDeploy = {
+      enable = lib.mkEnableOption ''
+        automatic deploys of the latest Forgejo master Zara Android build to
+        a USB-connected phone via the zara-adb-deploy timer
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -92,10 +111,40 @@ in
       Install.WantedBy = [ "graphical-session.target" ];
     };
 
+    # Forgejo-master Android auto-deploy: a timer-driven oneshot that fetches
+    # the latest nsaspy/zara master tip, builds the update-compatible signed
+    # phone APK in the dedicated deploy worktree, installs it over USB adb,
+    # and launches the app so the phone always runs the newest master.
+    # Silent no-op when no USB phone is attached or nothing moved on master.
+    systemd.user.services.zara-adb-deploy = lib.mkIf cfg.adbDeploy.enable {
+      Unit = {
+        Description = "Deploy latest Forgejo master Zara Android build to a USB phone";
+      };
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${adbDeploy}/bin/zara-adb-deploy";
+        # A cold trealla + Gradle build can exceed the 90s oneshot default.
+        TimeoutStartSec = "3h";
+      };
+    };
+
+    systemd.user.timers.zara-adb-deploy = lib.mkIf cfg.adbDeploy.enable {
+      Unit = {
+        Description = "Periodic Forgejo-master Zara Android deploy check";
+      };
+      Timer = {
+        OnCalendar = "*:0/10";
+        Persistent = true;
+        Unit = "zara-adb-deploy.service";
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
+
     home.packages = [
       systemUpdate
       zaraPair
       adbPair
+      adbDeploy
       zaraDev
     ];
   };
