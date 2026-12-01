@@ -130,7 +130,9 @@ class Phone:
 
 
 def pick_device(adb, want):
-    out = run([adb, "devices", "-l"]).stdout
+    # Plain `adb devices` output is tab-separated and stable; `devices -l`
+    # pads with spaces, which older parsing here mistook for no devices.
+    out = run([adb, "devices"]).stdout
     cands = [ln.split("\t")[0] for ln in out.splitlines()
              if "\tdevice" in ln and (not want or ln.startswith(want))]
     if not cands:
