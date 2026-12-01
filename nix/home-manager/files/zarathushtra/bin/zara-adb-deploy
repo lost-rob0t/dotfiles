@@ -33,7 +33,7 @@ trap fail ERR
 
 # --- require the deploy worktree ------------------------------------------
 DEPLOY_STEP="locate worktree"
-if [[ ! -d "$WORKTREE/.git" ]]; then
+if [[ ! -e "$WORKTREE/.git" ]]; then
   notify "Zara master deploy misconfigured" "worktree missing: $WORKTREE"
   exit 1
 fi
@@ -77,16 +77,18 @@ git -C "$WORKTREE" checkout --detach --force --quiet "$tip"
 git -C "$WORKTREE" reset --hard --quiet "$tip"
 
 # --- build: pinned trealla native libs, then the signed phone APK ---------
+trealla_lib="$WORKTREE/android/app/build/trealla"
 DEPLOY_STEP="build trealla native libs"
 (
   cd "$WORKTREE/android"
-  ZARA_TREALLA_LIBRARY_ROOT="$PWD/app/build/trealla" nix develop . -c bash ./build-trealla.sh
+  ZARA_TREALLA_LIBRARY_ROOT="$trealla_lib" nix develop . -c bash ./build-trealla.sh
 )
 
 DEPLOY_STEP="build phone APK"
 (
   cd "$WORKTREE/android"
-  ZARA_ANDROID_DEBUG_KEYSTORE="$KEYSTORE" nix develop . -c gradle --no-daemon :app:assembleDebug
+  ZARA_TREALLA_LIBRARY_ROOT="$trealla_lib" ZARA_ANDROID_DEBUG_KEYSTORE="$KEYSTORE" \
+    nix develop . -c gradle --no-daemon :app:assembleDebug
 )
 
 # --- install, verify, launch ----------------------------------------------
