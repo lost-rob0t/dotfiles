@@ -1,0 +1,32 @@
+{
+  "mcpServers": {
+    "prolog-mcp": {
+      "command": "nix-guest",
+      "args": [
+        "/bin/bash",
+        "-c",
+        "PATH=/usr/local/bin:/usr/bin:/bin exec prolog-mcp"
+      ],
+      "description": "Isolated SWI-Prolog sessions over stdio (pinned PrologMCP 4ae536f, Debian PRoot guest, glibc swipl)",
+      "timeout": 120
+    },
+    "brave-search": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@brave/brave-search-mcp-server@2.1.4"
+      ],
+      "env": {
+        "BRAVE_API_KEY_FILE": "/data/data/com.termux/files/home/.config/brave/api_key"
+      },
+      "description": "Brave Search web/local/news/image search (official @brave MCP, v2.1.4)",
+      "timeout": 120
+    },
+    "websearch": {
+      "command": "websearch-mcp",
+      "args": ["serve"],
+      "description": "Meta web search: SearXNG + YaCy + Brave fan-out with partial-result notes; YaCy crawl control (nix PATH binary; on Termux install the checkout and point command at bin/websearch-mcp)",
+      "timeout": 120
+    }
+  }
+}

@@ -1,4 +1,11 @@
-{ inputs, outputs, lib, config, pkgs, ... }:
+{
+  inputs,
+  outputs,
+  lib,
+  config,
+  pkgs,
+  ...
+}:
 {
 
   imports = [
@@ -6,23 +13,28 @@
     ./programs.nix
   ];
 
-  nixpkgs = {
-
-    config = {
-      # Disable if you don't want unfree packages
-      allowUnfree = true;
-      # Workaround for https://github.com/nix-community/home-manager/issues/2942
-      allowUnfreePredicate = (_: true);
-    };
-  };
+  # Unfree packages: granted via the flake-level pkgs for standalone profiles
+  # and via nix/nixos/mods for the logos host (useGlobalPkgs forbids nixpkgs
+  # options here).
 
   llm = {
     enable = true;
+    starintelHarness.zaiDirect = true;
   };
+
+  opencode.web = {
+    enable = true;
+    hostname = "127.0.0.1";
+    port = 4096;
+  };
+
+  opencodeSecurity.enable = true;
 
   hackmode.enable = true;
 
   zara = {
+    # Re-enabled 2026-11-02 by operator decision; the Qwen3-TTS voice backend
+    # below stays disabled out of the crash investigation.
     enable = true;
     nixManaged = false;
     workflows.enable = true;
@@ -36,29 +48,30 @@
     wake.enable = true;
 
     plugins = {
-      registry = [ "zara-discord" "zara-persona" ];
+      enableAll = true;
       discoveryFiles = {
         "starintel.py" = ../../files/zarathushtra/plugins/starintel.py;
+        "lyria.py" = ../../files/zarathushtra/plugins/lyria.py;
       };
     };
   };
 
+  # Qwen3-TTS (Zara's voice backend) stays disabled per the operator's
+  # 2026-11-02 decision: its container was implicated in the crash
+  # investigation, so Zara runs without voice until it is deliberately
+  # re-enabled. The pinned image + sha256-verified GGUF models live under
+  # ~/.local/share/qwen3-tts and are untouched.
   services.qwen3-tts = {
-    enable = true;
-    backend = "rocm";
+    enable = false;
+    autoStart = false;
+    backend = "cpu";
     port = 7860;
   };
 
-  # Android/remote Zara clients use authenticated ZARA/1 over CURVE/ZAP.
-  # Keep key material in mutable owner-private state, never in the Nix store.
-  systemd.user.services.zara-server.Service = {
-    ExecStartPre = "${config.zara.package}/bin/zara-server --security-dir %h/.local/state/zarathushtra/security --security-init";
-    ExecStart = lib.mkForce "${config.zara.package}/bin/zara-server --shutdown-timeout ${toString config.zara.server.shutdownTimeout} --endpoint tcp://0.0.0.0:7731 --security-dir %h/.local/state/zarathushtra/security";
-  };
-  systemd.user.services.zara-server.Unit = {
-    After = [ "qwen3-tts.service" ];
-    Wants = [ "qwen3-tts.service" ];
-  };
+  # Local clients (wake listener, CLI, desktop) share Zara's owner-private
+  # IPC endpoint; config.toml's [daemon] endpoint stays empty so the client
+  # falls back to the same socket. Remote TCP is opt-in with authenticated
+  # CURVE/ZAP state and is not part of the default desktop profile.
 
   screenCapture = {
     enable = true;
@@ -89,7 +102,7 @@
     # I mostly use magit hence configured in the ./nixos/mods/emacs.nix module
     gitUser = "N545PY";
     gitEmail = "nsaspy@fedora.email";
-    extraPackages = [];
+    extraPackages = [ ];
   };
   security.enable = true;
   desktop = {
@@ -102,11 +115,11 @@
     # TODO Allow module to pass specific folders/paths, for example my ebook dir
     sync.enable = true;
   };
-    dev = {
-      nim.enable = true;
-      common-lisp.enable = true;
-      # TODO finish python.enable = true;
-    };
+  dev = {
+    nim.enable = true;
+    common-lisp.enable = true;
+    # TODO finish python.enable = true;
+  };
   home = {
     username = "unseen";
     homeDirectory = "/home/unseen";

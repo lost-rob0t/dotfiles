@@ -1,10 +1,32 @@
 {
   "nodes": {
-    "bixby-studio": {
+    "agentprolog": {
       "inputs": {
         "flake-utils": "flake-utils",
         "nixpkgs": [
           "nixpkgs"
+        ],
+        "prolog-rlm": "prolog-rlm"
+      },
+      "locked": {
+        "lastModified": 1794544653,
+        "narHash": "sha256-60pEv5Cnu1Ixn80wEbr3Zc6Dqbuf907z2obSFYhYMO0=",
+        "ref": "refs/heads/main",
+        "rev": "be36dc2ac1cc32c923f994bfd3ae86e6e1e3849c",
+        "revCount": 69,
+        "type": "git",
+        "url": "https://git.starintel.actor/nsaspy/agentProlog"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.starintel.actor/nsaspy/agentProlog"
+      }
+    },
+    "bixby-studio": {
+      "inputs": {
+        "flake-utils": "flake-utils_3",
+        "nixpkgs": [
+          "nixpkgs-compat"
         ]
       },
       "locked": {
@@ -28,11 +50,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1788687511,
-        "narHash": "sha256-Xw0c2Ov+VNVbuuR1D+hkM0WXclmpl56ZSoDIU0HKcas=",
+        "lastModified": 1792863297,
+        "narHash": "sha256-b/ixgRSmVByDyQwr6PVsuYq6cnUl66AC6eDwEazonXc=",
         "owner": "lost-rob0t",
         "repo": "chatgpt-desktop",
-        "rev": "1812870d81d39f096a73cd6c6bdb316dc09142b2",
+        "rev": "c3a8f60b847c209845b44a7ebad875aa430fb342",
         "type": "github"
       },
       "original": {
@@ -88,6 +110,24 @@
         "systems": "systems"
       },
       "locked": {
+        "lastModified": 1794427683,
+        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "cd489559845d81f673a12885576016c65cbe9363",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "flake-utils_2": {
+      "inputs": {
+        "systems": "systems_2"
+      },
+      "locked": {
         "lastModified": 1731533236,
         "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
         "owner": "numtide",
@@ -101,9 +141,27 @@
         "type": "github"
       }
     },
-    "flake-utils_2": {
+    "flake-utils_3": {
       "inputs": {
-        "systems": "systems_2"
+        "systems": "systems_3"
+      },
+      "locked": {
+        "lastModified": 1731533236,
+        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "repo": "flake-utils",
+        "type": "github"
+      }
+    },
+    "flake-utils_4": {
+      "inputs": {
+        "systems": "systems_4"
       },
       "locked": {
         "lastModified": 1685518550,
@@ -126,11 +184,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1789178892,
-        "narHash": "sha256-9IcxPm9wfRIQqnVbChGNRF6PzfTRLp7iqTzKszCv5zU=",
+        "lastModified": 1796055841,
+        "narHash": "sha256-FY7SCS7c+1abJPdoQfHdx0H/oWVH5HOeMYM5kRuYwd4=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "cd0e747f6af26cf4a699ce4b6dc1910dbe8af9a7",
+        "rev": "8773bc13147634e7cbde7342487fb0ee6b16314c",
         "type": "github"
       },
       "original": {
@@ -142,17 +200,17 @@
     },
     "mousetrap": {
       "inputs": {
-        "flake-utils": "flake-utils_2",
+        "flake-utils": "flake-utils_4",
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1686189635,
-        "narHash": "sha256-vTXwxAVvsN234DV7sFuVlZtfkTVilfOQ/YkAvEXYtBM=",
+        "lastModified": 1792863593,
+        "narHash": "sha256-f29kWm94JLd1lhRUrdyqd21PycwZ5zTKOffF1i0q9lM=",
         "owner": "lost-rob0t",
         "repo": "Mousetrap",
-        "rev": "2f465c823c39a7f73715765faaa5108b4c3a2348",
+        "rev": "93bf04ed36d6651427bb1de38405f0c3deeb4569",
         "type": "github"
       },
       "original": {
@@ -163,17 +221,88 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1789006805,
-        "narHash": "sha256-xB8mKMOx1IA9vTDNLmJZ6n4wCMq/cuWBBOzGCRnqxrU=",
+        "lastModified": 1795911899,
+        "narHash": "sha256-OKvZpNQnLc24N/vuklyiHDYmFT4ZQRb5b3Rovh1/Hkg=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "8ce4ef6cb6f871616146b9fe26d2a5ae594e94fe",
+        "rev": "e713fda5ec9fad59317d86214b1ee646a11896ea",
         "type": "github"
       },
       "original": {
         "owner": "NixOS",
         "ref": "nixos-unstable",
         "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs-compat": {
+      "locked": {
+        "lastModified": 1790463110,
+        "narHash": "sha256-hKlVl12B1dF0Q5vd9dY3lIJM5mFGWYSlXwSLAqHZ1+s=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e158d9ed9b51c98974c5e66e1ba1c9e0255fecaa",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "e158d9ed9b51c98974c5e66e1ba1c9e0255fecaa",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
+        "lastModified": 1789149629,
+        "narHash": "sha256-H6GwaZzZf+4npqv0tph94w9tZddSjFjmQrVsW0z78uk=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "eaad089433ca2bb662274377d33df3d0e51ef28b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_3": {
+      "locked": {
+        "lastModified": 1787736819,
+        "narHash": "sha256-cV5xEJJK3BvhU8rEd4mC9UsmDi5qscv/kzGPhBRC5WA=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "9fbb54b33e91ee4ca368e35a78e0613c720600b3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "prolog-rlm": {
+      "inputs": {
+        "flake-utils": "flake-utils_2",
+        "nixpkgs": [
+          "agentprolog",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1792951141,
+        "narHash": "sha256-iSijFkhOnfvZESSZetMm0ApH5ztjf+kyy+5RGAqoRl8=",
+        "owner": "lost-rob0t",
+        "repo": "prolog-rlm",
+        "rev": "4716ba8aa0bbf3fa1b96d80e8ed8e91d99973c85",
+        "type": "github"
+      },
+      "original": {
+        "owner": "lost-rob0t",
+        "repo": "prolog-rlm",
+        "rev": "4716ba8aa0bbf3fa1b96d80e8ed8e91d99973c85",
         "type": "github"
       }
     },
@@ -184,11 +313,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1789194838,
-        "narHash": "sha256-18FWjkzyFsSJ6mCbTbqCQHSm2cY5zQt1gjQhwMduCHo=",
+        "lastModified": 1789443822,
+        "narHash": "sha256-3mn4k6A+8XRNa/WSz0nuvAapPTwr8f3J89G15fPf9dE=",
         "owner": "lost-rob0t",
         "repo": "Qwen3-TTS_server",
-        "rev": "eca273f5e8e1211b1bbf0f5623c90a67295604a0",
+        "rev": "a9f34178dca6c3f118aa936baa6a968d06705495",
         "type": "github"
       },
       "original": {
@@ -199,6 +328,7 @@
     },
     "root": {
       "inputs": {
+        "agentprolog": "agentprolog",
         "bixby-studio": "bixby-studio",
         "chatgpt-desktop": "chatgpt-desktop",
         "disko": "disko",
@@ -206,34 +336,39 @@
         "home-manager": "home-manager",
         "mousetrap": "mousetrap",
         "nixpkgs": "nixpkgs",
+        "nixpkgs-compat": "nixpkgs-compat",
         "qwen3-tts": "qwen3-tts",
         "skills": "skills",
+        "websearch-mcp": "websearch-mcp",
         "zara": "zara",
         "zara-plugins": "zara-plugins"
       }
     },
     "skills": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_2"
+      },
       "locked": {
-        "lastModified": 1789020902,
-        "narHash": "sha256-e2DPxjR2pqRgK6z8YDMIussN3L1YSQneGsvrtZuO3mg=",
-        "owner": "lost-rob0t",
-        "repo": "skills",
-        "rev": "985fd1638ca21d3c85d978642d6bf7cfc1111232",
-        "type": "github"
+        "lastModified": 1795889150,
+        "narHash": "sha256-5dUk/cnubiJUU3IlUoBJ5mSywieNta+7a+ac5Xyg59M=",
+        "ref": "refs/heads/main",
+        "rev": "45ecfd127ecfcef27295402c5045ecc061ada54d",
+        "revCount": 117,
+        "type": "git",
+        "url": "https://git.starintel.actor/nsaspy/skills"
       },
       "original": {
-        "owner": "lost-rob0t",
-        "repo": "skills",
-        "type": "github"
+        "type": "git",
+        "url": "https://git.starintel.actor/nsaspy/skills"
       }
     },
     "systems": {
       "locked": {
-        "lastModified": 1681028828,
-        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
         "owner": "nix-systems",
         "repo": "default",
-        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
         "type": "github"
       },
       "original": {
@@ -257,24 +392,74 @@
         "type": "github"
       }
     },
-    "zara": {
+    "systems_3": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "systems_4": {
+      "locked": {
+        "lastModified": 1681028828,
+        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "owner": "nix-systems",
+        "repo": "default",
+        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-systems",
+        "repo": "default",
+        "type": "github"
+      }
+    },
+    "websearch-mcp": {
       "inputs": {
         "nixpkgs": [
           "nixpkgs"
         ]
       },
       "locked": {
-        "lastModified": 1789187885,
-        "narHash": "sha256-9Kh6EQmzKtMrSnREEd4WYyzdwMIuPsQyjDUxiPa2kck=",
-        "owner": "lost-rob0t",
-        "repo": "zara",
-        "rev": "336fddb9840a7699cc0316b107545a6990488319",
-        "type": "github"
+        "lastModified": 1795844496,
+        "narHash": "sha256-S+irsJjmH/qQH1X9Q44FV9Z90GkcKIzWZbxCJc7gH98=",
+        "ref": "refs/heads/main",
+        "rev": "fc65b12a9725752674f26ec54de16dbe69c7ea58",
+        "revCount": 2,
+        "type": "git",
+        "url": "https://git.starintel.actor/nsaspy/websearch-mcp"
       },
       "original": {
-        "owner": "lost-rob0t",
-        "repo": "zara",
-        "type": "github"
+        "type": "git",
+        "url": "https://git.starintel.actor/nsaspy/websearch-mcp"
+      }
+    },
+    "zara": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_3"
+      },
+      "locked": {
+        "lastModified": 1794890629,
+        "narHash": "sha256-vAPJs0I/O1bwhc6neK3eRESMtMEKMBhsaMhprREg2Po=",
+        "ref": "master",
+        "rev": "cd6bde72264173739ee769f30c0c1a7aa0241d21",
+        "revCount": 3645,
+        "type": "git",
+        "url": "https://github.com/lost-rob0t/zara.git"
+      },
+      "original": {
+        "ref": "master",
+        "rev": "cd6bde72264173739ee769f30c0c1a7aa0241d21",
+        "type": "git",
+        "url": "https://github.com/lost-rob0t/zara.git"
       }
     },
     "zara-plugins": {
@@ -284,17 +469,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1788232883,
-        "narHash": "sha256-biTYFQO3zclnyz8X+zFVMiyB7bg2NNqlSq5PS4uUQb0=",
+        "lastModified": 1790138846,
+        "narHash": "sha256-djW+Bxj1YMEUHGadP8ueRyX0bMGUij/NsbyilYpvyMo=",
         "owner": "lost-rob0t",
         "repo": "zara-plugins",
-        "rev": "4f791d83b6d0a969c26f81273d075d5d78acd7db",
+        "rev": "149b5bff358037e3c4b277a2f664dd2d6f066f58",
         "type": "github"
       },
       "original": {
         "owner": "lost-rob0t",
         "repo": "zara-plugins",
-        "rev": "4f791d83b6d0a969c26f81273d075d5d78acd7db",
+        "rev": "149b5bff358037e3c4b277a2f664dd2d6f066f58",
         "type": "github"
       }
     }

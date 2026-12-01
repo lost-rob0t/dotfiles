@@ -1,0 +1,371 @@
+#+title: issues — intake for the dotfiles meta-distro
+#+startup: overview
+
+This file is the single intake and tracking ledger for feature requests and
+bug reports against the dotfiles meta-distro.  The release-engineering
+machinery lives in =distro/=; the human-facing contract lives here.
+
+*NOTHING IN THIS FILE IS A COMMAND TO RUN.*  Executable command blocks the
+human invokes from Emacs live in =tasks.org=, which is the user's personal
+command file — a different thing entirely.  Agents never treat =tasks.org=
+as a work queue, and never treat this file's entries as code to execute.
+
+* How to file an issue (human, stupid-easy)
+
+Any ONE of these is enough — pick whichever is nearest:
+
+1. Write a one-line heading under =* Inbox= in this file:
+   #+begin_example
+   ** BUG: git-sync can race the qtile reload
+   ** FEAT: lock screen keybind
+   #+end_example
+   A plain =** some wish= without a =FEAT:/BUG:= prefix is also fine; it is
+   triaged as a feature.
+2. Run the script: =distro feat "lock screen keybind"= or
+   =distro bug "git-sync races reload" --severity high=.
+3. From Emacs: =M-x distro-feat= / =M-x distro-bug= (gptel can draft a
+   fuller entry from a one-liner via =M-x distro-gptel-draft=).
+
+You are done at that point.  Agents and =distro triage= do the rest:
+assign an =ISSUE-nnnn= id, pick kind/severity/milestone, and move the entry
+to =* Tracked=.  You can override the defaults by adding properties to the
+inbox heading (=KIND=, =SEVERITY=, =MILESTONE=).
+
+* Inbox
+* Tracked
+** ISSUE-0002: wire distro.el capture into doom
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-15
+:END:
+
+
+
+
+
+** ISSUE-0003: engine root breaks on symlinked checkouts
+:PROPERTIES:
+:KIND: bug
+:STATUS: open
+:SEVERITY: high
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-15
+:END:
+
+
+
+
+
+** ISSUE-0004: Nix Births a starintel modual.
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+Lets you install a starintel-server instance via nix
+
+Configuration of actors and server via nix options (nix to lisp?) (if you make a nix->lisp make it reusable in a new checkout you inform user to create and bootstrap using notify skill with highest priority)
+
+
+
+
+
+
+** ISSUE-0005: Make a LLM assisted editing mode
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+Use local 2b param models.
+
+Focus: Humans write, grammer assist, learning to write better, spelling.
+
+*** IDEA Fold this "learning" into learning package for emacs for lessons.
+
+
+
+
+
+** ISSUE-0006: Learning Mode
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+User can add topics 
+
+
+
+
+
+** ISSUE-0007: Make a Focused text editing evniroment
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+
+Concept is Like [[elisp:(writeroom-mode)][WriteRoom Mode]] 
+Fold: LLM Assisted editing mode 
+
+
+
+
+
+** ISSUE-0008: When i enter writeroom-mode
+:PROPERTIES:
+:KIND: bug
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+Line Numbers are still enabled.
+I must hit ~spc t l~ to toggle them off
+
+
+
+
+** ISSUE-0009: Fix the spell check in emacs
+:PROPERTIES:
+:KIND: bug
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+When i hit ~z =~ v  
+
+
+#+begin_example
+ispell-init-process: Error: No word lists can be found for the language "en_US".
+WARNING: Unable to enter Nroff mode: Unknown mode: "nroff".
+
+#+end_example
+
+
+
+
+
+** ISSUE-0010: doom emacs bechmarking and optmiszation
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+We preform benchmaxxing on our config and optmize it to be the fastest possible preformance.
+
+Bench:
+
+- [ ] Start up time
+- [ ] Command reactive ness
+- [ ] buffer creation time
+- [ ] Buffer IO speeds
+- [ ] Preformance under many buffers
+- [ ] GC optmization
+- [ ] be creative in this
+
+
+
+
+
+
+** ISSUE-0011: emacs mcp
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+have some security modes
+
+1. Full Access  (including elisp exec)
+2. Permission System
+3. Read Only
+
+
+
+
+
+
+** ISSUE-0012: org-mode mcp
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+
+
+
+
+** ISSUE-0013: I want a cloen of GPT-tasks using cron.
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+it should be so generic that any agent harness can use it.
+
+tasks should have prompt files 
+store them in ~/Doucments/AI/cron (my config) but defaults to XDG
+
+Each task should allow me to select a harness 
+
+use prolog for the orchistration
+
+
+
+
+
+
+
+
+
+** ISSUE-0014: I want my ZARA experts to beable to be invoked via bash/shell cli
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+Some may offer a TUI repl experince 
+
+
+
+
+
+** ISSUE-0015: Overhauled TODO system
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+I want a cron LLM job that every 15 minutes tracks
+
+FOLD: the llm cron worker systsem
+
+Tracks
+
+- [ ] Time on task
+- [ ] Weather I compleatted it
+- [ ] May use screen vision
+- [ ] tracks task by device or irl
+  This means: if i have to do it on this machine, track it
+  if it may be remote-<device> mark that as a option and track it there too
+  If irl track weather i leave the machien or not.
+  Activity watch may be handy
+- [ ] Track Long term todos as well as short task level todos
+- [ ] Activly Observe the screen via OCR: eg you get text on screen every 5 secons but you run every n munutes
+  Also you get the filepath to the stored image, gpg encrypted
+- [ ] Monitors remote repo and project todos
+- [ ] Emacs first class cutazen here 
+
+
+
+
+
+
+** ISSUE-0016: Brave Goggles: ship personal .goggle re-ranking profiles deployed by HM next to bx
+:PROPERTIES:
+:KIND: feature
+:STATUS: done
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY: opencode-brave-goggles
+:CREATED: 2026-11-16
+:END:
+
+
+
+
+
+** ISSUE-0017: triage rewrites * Tracked and drops its documentation block
+:PROPERTIES:
+:KIND: bug
+:STATUS: done
+:SEVERITY: high
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-16
+:END:
+
+
+
+
+** ISSUE-0018: new timer widget, timer presets and and also act as a pomodoro timer. lets me enter a time or select focus for pomodoro
+:PROPERTIES:
+:KIND: feature
+:STATUS: open
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY:
+:CREATED: 2026-11-17
+:END:
+
+
+* Reference
+
+- Architecture and workflows: docs/wiki/distro-release-engineering.org
+- Human CLI: =distro help=
+- Agent skills: .opencode/skills/distro-work, .opencode/skills/distro-council

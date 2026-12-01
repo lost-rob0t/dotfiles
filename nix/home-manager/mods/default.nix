@@ -1,4 +1,9 @@
-{ config, pkgs, inputs, ... }:
+{
+  config,
+  pkgs,
+  inputs,
+  ...
+}:
 {
   imports = [
     inputs.skills.homeManagerModules.opencode
@@ -7,23 +12,34 @@
     inputs.qwen3-tts.homeManagerModules.default
     ./outrun-theme.nix
     ./opencode.nix
+    ./opencode-security.nix
+    ./opencode-tmux.nix
+    ./opencode-ses.nix
     ./codex.nix
+    ./agentprolog.nix
     ./agent-verification.nix
+    ./opencode-prolog.nix
     ./chatgpt-desktop.nix
     ./base.nix
     ./starintel-tunnel.nix
+    ./starintel-agent-flow.nix
     ./desktop.nix
     ./gnome.nix
     ./fonts.nix
     ./emacs.nix
     ./gpt-todos.nix
+    ./starintel-backup.nix
+    ./org-logseq-sync.nix
+    ./kb-roam.nix
     ./hackmode.nix
+    ./node-red.nix
     ./security.nix
     ./nim.nix
     ./lisp.nix
     #./python.nix
     ./syncthing.nix
     ./media.nix
+    ./games.nix
     ./pentesting.nix
     ./llm.nix
     ./zara.nix
@@ -33,6 +49,7 @@
     ./proxmox-mcp.nix
     ./discord-mcp.nix
     ./unifi-mcp.nix
+    ./websearch-mcp.nix
     ./vibemon.nix
     ./home-manager-updater.nix
     ./skill-sync.nix

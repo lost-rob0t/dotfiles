@@ -10,8 +10,11 @@ tmp/
 .config/starintel/*.ini
 .config/starintel/
 .local/bin/starintel-*
+!.local/bin/starintel-conky
 .config/qtile/private.env
 .config/zarathushtra/secrets.env
+.config/zarathushtra/config.local.pl
+.config/zarathushtra/private/
 .config/zarathushtra/plugins/*/token
 .config/zarathushtra/plugins/*/settings.json
 .direnv/*
@@ -45,5 +48,20 @@ tmp/
 /.local/bin/pnpx
 /.local/bin/yarn
 /.local/bin/yarnpkg
-/.prolog/
+/.local/bin/emacs
+/.config/starintel/tunnels.conf
+/.prolog/*
+/distro/state/
+!/.prolog/kb/
+!/.prolog/kb/**
+!/.prolog/kb_lint.pl
+!/.prolog/handoff.pl
 /result
+
+# sqlite WAL sidecars of the ignored proxmox-jobs db
+/proxmox-jobs.sqlite3-shm
+/proxmox-jobs.sqlite3-wal
+
+# hackmode: live operation workspaces (LMDB op stores, recon data) stay untracked
+/hackmode/imgsrc-ru/
+/hackmode/starintel-actor-live/

@@ -990,6 +990,12 @@ strings."
 
 ;;  )
 
+(use-package! starintel
+    :config
+    (setq starintel-servers
+          '((remote :url "https://ingest.starintel.actor"
+                 :auth-source "starintel"))))
+
 (use-package! f
   :defer t)
 
