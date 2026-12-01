@@ -143,6 +143,29 @@ dispatch(chains, Args) :- !,
     ; writeln("no consultations recorded yet (confirm/refute build the record)"),
       halt(0)
     ).
+dispatch('style-check', Args) :- !,
+    script_base(Base),
+    (   option_value(project, Args, Project0) -> atom_string(Project, Project0)
+    ;   Project = 'workspace:zarathushtra'
+    ),
+    (   option_value(generation, Args, Gen0),
+        number_string(Generation, Gen0) -> true
+    ;   Generation = 0
+    ),
+    (   option_value('obs-file', Args, File0) -> atom_string(ObsFile, File0)
+    ;   ObsFile = user_input
+    ),
+    format(atom(Expert), '~a/style/kb/expert', [Base]),
+    use_module(Expert),
+    setup_call_cleanup(open_obs(ObsFile, In),
+                       read_observations(In, Obs),
+                       close_obs(ObsFile, In)),
+    findall(Finding,
+            ( member(O, Obs),
+              style_findings(Project, Generation, O, Finding) ),
+            Findings),
+    report_style_findings(Findings).
+
 dispatch(define, [Name, Kind]) :- !,
     scaffold(Name, Kind),
     format("scaffolded .zara/experts/~a/ - author kb/expert.pl rules and tests/expert-tests.pl pins, then add the pack to .zara/experts/README.md~n", [Name]).
@@ -151,7 +174,61 @@ dispatch(_, _) :- usage, halt(2).
 usage :-
     writeln("usage: zara-expert test [PACK] | diagnose [PACK] [K=V...] | coverage --checkout DIR"),
     writeln("             health --ledger DIR --commits C1,C2 | define NAME KIND"),
-    writeln("             confirm/refute --ledger DIR HYP [--note NOTE] | chains --ledger DIR").
+    writeln("             confirm/refute --ledger DIR HYP [--note NOTE] | chains --ledger DIR"),
+    writeln("             style-check [--project ID] [--generation N] [--obs-file FILE]").
+
+%% open_obs/close_obs: style-check observations come from --obs-file or stdin.
+open_obs(user_input, user_input) :- !.
+open_obs(File, In) :-
+    open(File, read, In).
+
+close_obs(user_input, _) :- !.
+close_obs(_, In) :-
+    close(In).
+
+%% read_observations(+Stream, -Obs): parse gate TSV lines into
+%% obs(Language, Kind, Path, Line, Text) terms. Each line:
+%%   LANGUAGE \t KIND \t PATH \t LINE [\t TEXT]
+%% file_added lines carry LINE=0 and omit TEXT. Malformed lines are
+%% reported on stderr and skipped rather than failing silently.
+read_observations(In, Obs) :-
+    read_line_to_string(In, Line),
+    (   Line == end_of_file -> Obs = []
+    ;   Line == "" -> read_observations(In, Obs)
+    ;   (   parse_obs_line(Line, Term)
+        ->  Obs = [Term | Tail]
+        ;   format(user_error, "style-check: skipping malformed observation line: ~w~n", [Line]),
+            Obs = Tail
+        ),
+        read_observations(In, Tail)
+    ).
+
+parse_obs_line(Line, obs(Language, Kind, Path, LineNum, Text)) :-
+    split_string(Line, "\t", "", Parts),
+    (   Parts = [LangS, KindS, PathS, LineS, TextS | ExtraText]
+    ->  atomic_list_concat([TextS | ExtraText], "\t", TextJoined)
+    ;   Parts = [LangS, KindS, PathS, LineS],
+        TextJoined = ""
+    ),
+    atom_string(Language, LangS),
+    atom_string(Kind, KindS),
+    atom_string(Path, PathS),
+    number_string(LineNum, LineS),
+    atom_string(Text, TextJoined).
+
+%% report_style_findings(+Findings): human/agent-readable report; exit 1
+%% when any finding fired so the git gate can reject the commit.
+report_style_findings([]) :- !,
+    writeln("style-check: clean (no findings)"),
+    halt(0).
+report_style_findings(Findings) :-
+    forall(member(Finding, Findings),
+           format("~a [~a] ~a:~w  ~a~n",
+                  [Finding.id, Finding.language, Finding.path,
+                   Finding.line, Finding.preferred])),
+    length(Findings, Count),
+    format("style-check: ~w style finding(s) - commit rejected~n", [Count]),
+    halt(1).
 
 %% positional_args(+Args, -Positionals): drops '--flag value' pairs
 %% (swipl pre-splits '--opt=value'), leaving bare positionals.
@@ -210,18 +287,18 @@ scaffold(Name, Kind) :-
     format(atom(TestsFile), '~a/tests/expert-tests.pl', [PackDir]),
     open(Expert, write, S1),
     format(S1, "%% ~a expert: authored rules over ~a concerns.~n", [Name, Kind]),
-    format(S1, "%% Model-free; tests are the gate. See .zara/experts/AGENTS.md.~n"),
+    format(S1, "%% Model-free; tests are the gate. See .zara/experts/AGENTS.md.~n", []),
     format(S1, ":- module(~a, [ fact/2, observe/2, reset_facts/0 ]).~n~n", [Module]),
-    format(S1, ":- dynamic fact/2.~n~n"),
-    format(S1, "observe(Key, Value) :-~n    retractall(fact(Key, _)),~n    assertz(fact(Key, Value)).~n~n"),
-    format(S1, "reset_facts :- retractall(fact(_, _)).~n"),
+    format(S1, ":- dynamic fact/2.~n~n", []),
+    format(S1, "observe(Key, Value) :-~n    retractall(fact(Key, _)),~n    assertz(fact(Key, Value)).~n~n", []),
+    format(S1, "reset_facts :- retractall(fact(_, _)).~n", []),
     close(S1),
     open(TestsFile, write, S2),
-    format(S2, ":- use_module(library(plunit)).~n:- use_module('../kb/expert').~n~n"),
+    format(S2, ":- use_module(library(plunit)).~n:- use_module('../kb/expert').~n~n", []),
     format(S2, ":- begin_tests(~a, [setup(reset_facts), cleanup(reset_facts)]).~n~n", [Module]),
-    format(S2, "test(observe_and_reset) :-~n    observe(example_key, example_value),~n    fact(example_key, example_value),~n    reset_facts,~n    \\+ fact(example_key, _).~n~n"),
-    format(S2, ":- end_tests(~a).~n~n"),
-    format(S2, ":- initialization(main, main).~nmain :- (run_tests -> halt(0) ; halt(1)).~n"),
+    format(S2, "test(observe_and_reset) :-~n    observe(example_key, example_value),~n    fact(example_key, example_value),~n    reset_facts,~n    \\+ fact(example_key, _).~n~n", []),
+    format(S2, ":- end_tests(~a).~n~n", [Module]),
+    format(S2, ":- initialization(main, main).~nmain :- (run_tests -> halt(0) ; halt(1)).~n", []),
     close(S2).
 
 :- initialization(main, main).
