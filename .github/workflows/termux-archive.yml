@@ -21,11 +21,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tests/termux-services.py
       - run: python3 -m unittest discover -s android/tests -p test_termux_build.py -v
-      - uses: actions/checkout@v4
-        with:
-          repository: lost-rob0t/election26
-          ref: 5d8d9659acea6349adc6f264b35964ef7309f004
-          path: .test-election26
-          persist-credentials: false
+      # actions/checkout resolves repository: against the current forge, where
+      # lost-rob0t/election26 does not exist (the upstream lives on GitHub).
+      # Clone it explicitly, like the vendored setup-node action in nix.yml.
+      - name: Clone pinned election26 upstream from GitHub
+        run: |
+          git clone --quiet https://github.com/lost-rob0t/election26 .test-election26
+          git -C .test-election26 checkout --quiet 5d8d9659acea6349adc6f264b35964ef7309f004
       - run: python3 tests/termux-upstream.py .test-election26
       - run: python3 -m unittest discover -s .test-election26/tests -p test_termux_install.py -v
