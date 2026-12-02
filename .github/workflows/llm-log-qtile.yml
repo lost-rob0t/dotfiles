@@ -11,8 +11,6 @@ on:
   push:
     branches: [feat/233-llm-log-qtile-quotas]
   workflow_dispatch:
-permissions:
-  contents: read
 jobs:
   quota-widgets:
     runs-on: ubuntu-latest

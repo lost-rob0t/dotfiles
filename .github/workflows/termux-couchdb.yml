@@ -11,8 +11,6 @@ on:
       - 'scripts/termux-couchdb-proof*'
       - 'tests/termux-couchdb.py'
       - '.github/workflows/termux-couchdb.yml'
-permissions:
-  contents: read
 jobs:
   couchdb-contract:
     runs-on: ubuntu-latest

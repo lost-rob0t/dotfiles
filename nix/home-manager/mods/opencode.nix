@@ -516,6 +516,33 @@ let
       output = model.output;
     };
   }) cfg.starintelLlm.models;
+
+  # Curated NanoGPT catalog, seeded from the pi agent's nanogpt provider
+  # (~/.pi/agent/models.json, 2026-12-01). The `:thinking` ids are literal
+  # upstream model ids on nano-gpt's OpenAI-compatible API, not OpenCode
+  # reasoning variants, so they are declared as plain entries.
+  nanogptProviderModels = {
+    "z-ai/glm-5.3".limit = { context = 1048576; output = 131072; };
+    "z-ai/glm-5.3:thinking".limit = { context = 1048576; output = 131072; };
+    "z-ai/glm-5.3-flash".limit = { context = 1048576; output = 131072; };
+    "z-ai/glm-5.3-flash-uncensored".limit = { context = 1048576; output = 32768; };
+    "z-ai/glm-5.3-uncensored".limit = { context = 1048576; output = 131072; };
+    "deepseek/deepseek-v4.1-flash".limit = { context = 1000000; output = 384000; };
+    "deepseek/deepseek-v4.1-flash:thinking".limit = { context = 1000000; output = 384000; };
+    "deepseek/deepseek-v4.1-flash-uncensored".limit = { context = 1048576; output = 393216; };
+    "deepseek/deepseek-v4.1-flash-uncensored:thinking".limit = { context = 1048576; output = 393216; };
+    "deepseek/deepseek-v4-pro".limit = { context = 1048576; output = 384000; };
+    "qwen/qwen3-coder".limit = { context = 262000; output = 65536; };
+    "qwen/qwen3.8-27b-uncensored".limit = { context = 1048576; output = 65536; };
+    "qwen/qwen3.8-27b-uncensored:thinking".limit = { context = 1048576; output = 65536; };
+    "orca/orcacyber-zero-1.5".limit = { context = 999488; output = 128000; };
+    "minimax/minimax-m2.7".limit = { context = 204800; output = 131072; };
+    "moonshotai/kimi-k3".limit = { context = 1048576; output = 32768; };
+    "x-ai/grok-4.20".limit = { context = 2000000; output = 131072; };
+    "openai/gpt-5.2".limit = { context = 400000; output = 128000; };
+    "anthropic/claude-sonnet-4.5".limit = { context = 200000; output = 64000; };
+    "anthropic/claude-opus-4.8".limit = { context = 1000000; output = 128000; };
+  };
 in
 {
   options.opencode = {
@@ -669,6 +696,27 @@ in
       };
     };
 
+    nanoGpt = {
+      enable = mkEnableOption "NanoGPT (nano-gpt.com) hosted models in OpenCode";
+
+      apiKeyFile = mkOption {
+        type = types.str;
+        default = "~/.config/nanogpt/api-key";
+        description = "Private API-key file referenced through OpenCode's {file:} placeholder; never a Nix value. Shared with the pi agent's nanogpt provider.";
+      };
+
+      baseUrl = mkOption {
+        type = types.str;
+        default = "https://api.nano-gpt.com/api/v1";
+        description = "NanoGPT OpenAI-compatible API endpoint (matches the pi agent's nanogpt provider).";
+      };
+
+      models = mkOption {
+        description = "Curated NanoGPT model list seeded from the pi agent's nanogpt provider; each entry becomes a selectable nano-gpt/<id> reference.";
+        default = nanogptProviderModels;
+      };
+    };
+
     web = {
       enable = mkEnableOption "persistent OpenCode web service and desktop launcher";
 
@@ -790,6 +838,15 @@ in
               apiKey = "{file:${cfg.starintelLlm.apiKeyFile}}";
             };
             models = starintelProviderModels;
+          };
+          nano-gpt = mkIf cfg.nanoGpt.enable {
+            npm = "@ai-sdk/openai-compatible";
+            name = "NanoGPT";
+            options = {
+              baseURL = cfg.nanoGpt.baseUrl;
+              apiKey = "{file:${cfg.nanoGpt.apiKeyFile}}";
+            };
+            models = cfg.nanoGpt.models;
           };
         };
         server = mkIf cfg.web.enable {

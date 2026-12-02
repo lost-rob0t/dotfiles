@@ -22,7 +22,7 @@ expert_verified(prolog).         expert_verified(python).
 expert_verified(nim).            expert_verified(lisp).
 expert_verified(common-lisp).    expert_verified(emacs-lisp).
 expert_verified(style).          expert_verified(arch).
-expert_verified(keyring).
+expert_verified(keyring).        expert_verified(mouse-locator).
 expert_verified(emacs, suite(pytest_test_kb)).
 expert_verified(emacs, suite(python_roundtrip)).
 expert_verified(emacs, suite(plunit_corpus_tests), scope('only with generated corpus.pl from the zara-emacs-expert package; a bare swipl consult exits 0 while PlUnit never ran (false green)')).

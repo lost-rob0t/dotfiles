@@ -12,8 +12,6 @@ on:
       - 'lisp/starintel/**'
       - '.github/workflows/starintel-el.yml'
 
-permissions:
-  contents: read
 
 jobs:
   ert:

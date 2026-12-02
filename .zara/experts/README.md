@@ -31,6 +31,9 @@ semantics by `lost-rob0t/zara#1249`.
 - `bluetooth-audio/` — Bluetooth audio health over live probes (codec/profile,
   stale bluetoothd A2DP SEP cache, Realtek USB-autosuspend transport flaps,
   persistent-fix drift), with remediation and verification directives.
+- `mouse-locator/` — X11 pointer location and recovery over live probes
+  (monitor layout, edge parking, secondary-monitor drift, locator-helper
+  presence, idle-over-background, monitor dead zones).
 - `javascript/` / `typescript/` — canonical JS/TS language semantics.
 - `java/` / `kotlin/` — canonical JVM language semantics.
 - `bash/` — shell grammar/startup/quoting semantics with parse-only inspection.

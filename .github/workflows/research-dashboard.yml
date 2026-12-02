@@ -29,8 +29,6 @@ on:
       - '.doom.d/tests/research-dashboard-local-dwim-test.el'
       - '.github/workflows/research-dashboard.yml'
 
-permissions:
-  contents: read
 
 jobs:
   ert:
