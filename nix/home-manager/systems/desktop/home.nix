@@ -38,6 +38,7 @@
     enable = true;
     nixManaged = false;
     workflows.enable = true;
+    workflows.adbDeploy.enable = true;
 
     server = {
       enable = true;

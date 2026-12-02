@@ -1,0 +1,121 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Deploy the latest Forgejo master build of Zara Android to a USB-connected
+# phone. Runs from the zara-adb-deploy systemd user timer and is safe to run
+# manually. Forgejo is the only fetch source; the GitHub mirror is never read.
+# Exits 0 silently when no USB phone is attached or the phone already runs
+# the deployed master tip, so idle timer ticks stay quiet.
+
+WORKTREE="${ZARA_ADB_DEPLOY_WORKTREE:-$HOME/.cache/zara-adb-deploy/worktree}"
+STATE_DIR="${ZARA_ADB_DEPLOY_STATE_DIR:-$HOME/.local/state/zara-adb-deploy}"
+STATE_FILE="$STATE_DIR/deployed.sha"
+REPO_URL="${ZARA_ADB_DEPLOY_REPO_URL:-https://git.starintel.actor/nsaspy/zara.git}"
+BRANCH="${ZARA_ADB_DEPLOY_BRANCH:-master}"
+PACKAGE="${ZARA_ADB_DEPLOY_PACKAGE:-ai.zara.app}"
+KEYSTORE="${ZARA_ANDROID_DEBUG_KEYSTORE:-$HOME/.config/starinfra/zara/zara-android-debug.keystore}"
+APK="$WORKTREE/android/app/build/outputs/apk/debug/app-debug.apk"
+
+DEPLOY_STEP="init"
+
+notify() {
+  if command -v notify-send >/dev/null 2>&1; then
+    notify-send "$@" || true
+  fi
+}
+
+fail() {
+  local rc=$?
+  notify "Zara master deploy failed" "step ${DEPLOY_STEP}: exit ${rc}"
+  exit "$rc"
+}
+trap fail ERR
+
+# --- require the deploy worktree ------------------------------------------
+DEPLOY_STEP="locate worktree"
+if [[ ! -e "$WORKTREE/.git" ]]; then
+  notify "Zara master deploy misconfigured" "worktree missing: $WORKTREE"
+  exit 1
+fi
+
+# --- find one USB-connected phone in state `device` ------------------------
+# Wireless debugging serials contain ':' (ip:port) or spaces (mDNS names);
+# USB serials are a single token.
+DEPLOY_STEP="probe adb"
+phone=""
+while IFS=$'\t' read -r serial state _rest; do
+  [[ "$state" == "device" ]] || continue
+  [[ "$serial" != *:* && "$serial" != *" "* ]] || continue
+  phone="$serial"
+  break
+done < <(adb devices | tail -n +2)
+if [[ -z "$phone" ]]; then
+  exit 0
+fi
+
+# --- serialize concurrent runs --------------------------------------------
+DEPLOY_STEP="lock"
+mkdir -p "$STATE_DIR"
+exec 9>"$STATE_DIR/lock"
+flock -n 9 || exit 0
+
+# --- fetch the Forgejo master tip -----------------------------------------
+DEPLOY_STEP="fetch forgejo master"
+git -C "$WORKTREE" fetch --quiet "$REPO_URL" "$BRANCH"
+tip="$(git -C "$WORKTREE" rev-parse FETCH_HEAD)"
+last=""
+if [[ -f "$STATE_FILE" ]]; then
+  last="$(cat "$STATE_FILE")"
+fi
+if [[ "$tip" == "$last" || "$last" == "blocked:$tip" ]]; then
+  exit 0
+fi
+
+# --- check out the exact master tip ---------------------------------------
+DEPLOY_STEP="checkout master"
+git -C "$WORKTREE" checkout --detach --force --quiet "$tip"
+git -C "$WORKTREE" reset --hard --quiet "$tip"
+
+# --- build: pinned trealla native libs, then the signed phone APK ---------
+trealla_lib="$WORKTREE/android/app/build/trealla"
+DEPLOY_STEP="build trealla native libs"
+(
+  cd "$WORKTREE/android"
+  ZARA_TREALLA_LIBRARY_ROOT="$trealla_lib" nix develop . -c bash ./build-trealla.sh
+)
+
+DEPLOY_STEP="build phone APK"
+(
+  cd "$WORKTREE/android"
+  ZARA_TREALLA_LIBRARY_ROOT="$trealla_lib" ZARA_ANDROID_DEBUG_KEYSTORE="$KEYSTORE" \
+    nix develop . -c gradle --no-daemon :app:assembleDebug
+)
+
+# --- install, verify, launch ----------------------------------------------
+DEPLOY_STEP="install apk"
+install_rc=0
+install_out="$(adb -s "$phone" install -r "$APK" 2>&1)" || install_rc=$?
+if [[ "$install_out" == *INSTALL_FAILED_UPDATE_INCOMPATIBLE* ]]; then
+  # The installed app came from a different signing lineage (e.g. a CI
+  # build). Record a blocked marker so the timer stays quiet instead of
+  # rebuilding and re-notifying every tick; migrating requires one manual
+  # uninstall, after which this shim owns the signature lineage again.
+  printf 'blocked:%s\n' "$tip" >"$STATE_FILE"
+  notify "Zara master deploy blocked" "ai.zara.app signature mismatch; uninstall it once, then rerun zara-adb-deploy"
+  exit 0
+fi
+if [[ "$install_rc" -ne 0 ]]; then
+  printf '%s\n' "$install_out" >&2
+  exit "$install_rc"
+fi
+
+DEPLOY_STEP="verify package"
+adb -s "$phone" shell pm path "$PACKAGE" >/dev/null
+
+DEPLOY_STEP="launch app"
+adb -s "$phone" shell monkey -p "$PACKAGE" -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1 || true
+
+DEPLOY_STEP="record deployed tip"
+printf '%s\n' "$tip" >"$STATE_FILE"
+
+notify "Zara Android deployed" "forgejo/master ${tip:0:7} installed on $phone"
