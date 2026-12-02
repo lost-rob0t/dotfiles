@@ -61,7 +61,9 @@ class Phone:
         if "mWakefulness=Awake" not in out:
             self.sh("input keyevent KEYCODE_WAKEUP")
             time.sleep(1)
-        if "Bouncer" in self.sh("dumpsys window").stdout:
+        focused = self.sh("dumpsys window").stdout
+        current = [line for line in focused.splitlines() if "mCurrentFocus" in line]
+        if any("Bouncer" in line for line in current):
             sys.exit("phone is on the lock screen (Bouncer); unlock it, then rerun")
 
     def dump(self, tries=4):

@@ -447,17 +447,17 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1794890629,
-        "narHash": "sha256-vAPJs0I/O1bwhc6neK3eRESMtMEKMBhsaMhprREg2Po=",
+        "lastModified": 1796181680,
+        "narHash": "sha256-BbgZg/WFXUpjhEjK8LFH3tmWALIda+XIthxniW8a0AU=",
         "ref": "master",
-        "rev": "cd6bde72264173739ee769f30c0c1a7aa0241d21",
-        "revCount": 3645,
+        "rev": "ad181fcbdac9d0b27da28e349f3361ffaf4ea715",
+        "revCount": 3920,
         "type": "git",
         "url": "https://github.com/lost-rob0t/zara.git"
       },
       "original": {
         "ref": "master",
-        "rev": "cd6bde72264173739ee769f30c0c1a7aa0241d21",
+        "rev": "ad181fcbdac9d0b27da28e349f3361ffaf4ea715",
         "type": "git",
         "url": "https://github.com/lost-rob0t/zara.git"
       }
