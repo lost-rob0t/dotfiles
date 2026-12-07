@@ -81,12 +81,14 @@ class Phone:
         for m in re.finditer(r"<node[^>]*>", self.dump()):
             tag = m.group(0)
             text = html.unescape(re.search(r'text="([^"]*)"', tag).group(1)).strip()
+            desc_m = re.search(r'content-desc="([^"]*)"', tag)
+            desc = html.unescape(desc_m.group(1)).strip() if desc_m else ""
             cls = re.search(r'class="([^"]*)"', tag).group(1)
             bounds = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
             if not bounds:
                 continue
             x1, y1, x2, y2 = map(int, bounds.groups())
-            yield dict(text=text, cls=cls, cx=(x1 + x2) // 2, cy=(y1 + y2) // 2,
+            yield dict(text=text, desc=desc, cls=cls, cx=(x1 + x2) // 2, cy=(y1 + y2) // 2,
                        w=x2 - x1, h=y2 - y1)
 
     def find(self, pred):
@@ -168,7 +170,8 @@ def enroll(security_dir, key, device_id):
 def open_connection_tab(phone):
     if phone.find(lambda n: n["text"] == "Connection" and n["cy"] < 400):
         return True
-    burger = phone.find(lambda n: n["text"] == "☰")
+    burger = phone.find(lambda n: n["text"] == "☰"
+                        or n["desc"] == "Open navigation menu")
     if not burger:
         sys.exit("app is not on a screen with the navigation handle (☰)")
     phone.guarded_tap(burger, "drawer")
