@@ -198,6 +198,17 @@ verification(pointer_hidden_x_sprite_lost, cursor_visible_after_session_restart)
 % the benign variant; when a modeset re-apply also fails, the plane is
 % dead driver-side - reboot, then keep it fixed permanently with
 % `Option "SWCursor" "on"` in an /etc/X11/xorg.conf.d amdgpu snippet.
+% 2026-11-27 recurrence (full signature reproduction): userspace rungs
+% failed again, plus two new ones - DPMS force off/on cycle and
+% suspend/resume (clean rc=0 resume) - neither restored the pointer.
+% A machine reboot was NEVER required (uptime continuous since
+% 2026-11-10): an X server restart at 2026-11-27 22:24:53 restored the
+% pointer and simultaneously activated the dormant 2026-11-25 SWCursor
+% snippet (xorg.conf.d is read only at X startup; the running server
+% had predated it since 2026-11-21). No recurrence through 2026-12-01.
+% Operational ladder: H7 rungs -> VT round-trip -> X restart
+% (logout/login) with the SWCursor snippet on disk; while SWCursor is
+% active this failure class cannot recur.
 hypothesis(pointer_hidden_amdgpu_cursor_sprite) :-
     pointer_reported_hidden(everywhere),
     fact(gpu_driver, amdgpu),
