@@ -35,6 +35,7 @@
 :- consult("kb_hygiene").
 :- consult("zara_experts_opencode").
 :- consult("agent_rules").
+:- consult("agent_issues").
 :- consult("qtile_rules").
 :- consult("distro_release").
 :- consult("profile_wipe_incident").

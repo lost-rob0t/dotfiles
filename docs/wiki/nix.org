@@ -252,6 +252,9 @@ The module ships personal [[file:../../nix/home-manager/files/goggles/][Goggles 
 
 The =brave-mcp= adapter exposes the same rules as the =goggles= parameter on =brave_context=, =brave_web=, and =brave_news= (inline rules separated by newlines, a =@file= path, or a hosted =.goggle= URL); images and places searches do not accept Goggles.  The profile sources, their module wiring, and the metadata/rule grammar gate live in [[file:../../tests/brave-goggles.sh][tests/brave-goggles.sh]], also enforced as the =brave-goggles= flake check.  Agents are instructed to reach for these profiles in the Brave-only external discovery section of the [[file:../../nix/home-manager/files/global-agents.md][global agent policy]].
 
+** symbolic-design MCP
+The [[file:../../nix/home-manager/mods/symbolic-design-mcp.nix][symbolic-design MCP module]] registers the merged symbolic AI stack server (audit/red-team gate, ADADR design loop, machine decision records, language KB) into the shared MCP Home Manager integration, so it is available to OpenCode globally.  The canonical source is the live checkout at =~/starintel/symbolic-design= (see its README); HM registers the server through =symbolicDesignMcp.enable= and does not vendor the checkout.  Only =node= comes from the Nix store; the checkout path is the =symbolicDesignMcp.root= option.
+
 * Vendored Brave browser
 :PROPERTIES:
 :CUSTOM_ID: vendored-brave

@@ -50,6 +50,7 @@
     ./discord-mcp.nix
     ./unifi-mcp.nix
     ./websearch-mcp.nix
+    ./symbolic-design-mcp.nix
     ./vibemon.nix
     ./home-manager-updater.nix
     ./skill-sync.nix

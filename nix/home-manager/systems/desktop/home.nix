@@ -96,6 +96,13 @@
     enable = true;
   };
 
+  # symbolic-design stays a live checkout (~/starintel/symbolic-design,
+  # its README is canonical); HM registers the MCP server, it does not
+  # vendor the checkout. Only `node` comes from the Nix store.
+  symbolicDesignMcp = {
+    enable = true;
+  };
+
   vibemon = {
     enable = true;
   };

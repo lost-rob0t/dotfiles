@@ -4,7 +4,8 @@
 
 :- discontiguous([doc_rule/1, doc_location/2, cleanup_rule/1, testing_rule/1,
                   git_sync_rule/1, deploy_source/2, tasks_org_contract/1,
-                  emacs_rule/1, script_rule/1, platform_rule/1]).
+                  emacs_rule/1, script_rule/1, platform_rule/1,
+                  issue_rule/1]).
 
 % ---- Documentation is part of the change ----
 doc_rule(documentation_drift_is_a_blocking_consistency_error).
@@ -52,6 +53,15 @@ emacs_rule(prefer_literate_org_that_tangles_to_configs_over_bare_config_files).
 emacs_rule(follow_doom_standards_when_writing_vanilla_emacs_lisp).
 emacs_rule(doom_emacs_lisp_goes_in_lisp_libraries_and_packages_not_config).
 emacs_rule(non_config_elisp_goes_in_lisp_elisp).
+
+% ---- Issues: the KB is the issue ledger ----
+% Every issue the operator reports lives in .prolog/kb/agent_issues.pl
+% as facts; chat prose is not the record of an issue.
+issue_rule(every_operator_reported_issue_is_recorded_in_the_prolog_kb_agent_issues).
+issue_rule(record_the_issue_in_the_same_session_while_evidence_is_fresh).
+issue_rule(query_the_issue_ledger_before_diagnosing_instead_of_using_model_memory).
+issue_rule(machine_evidence_outranks_operator_recollection_record_recollection_as_recollection).
+issue_rule(update_issue_status_resolution_and_outcome_facts_as_the_issue_moves).
 
 % ---- Scripts and platform ----
 script_rule(nixify_new_scripts_when_possible).

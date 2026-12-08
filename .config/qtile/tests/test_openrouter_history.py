@@ -5,7 +5,9 @@ from __future__ import annotations
 
 import importlib.util
 import tempfile
+import time
 import unittest
+from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -169,6 +171,93 @@ class OpenRouterHistoryTests(unittest.TestCase):
     def test_claim_due_is_atomic_interval_gate(self):
         self.assertTrue(MODULE.claim_due("backfill", 3600, path=self.db))
         self.assertFalse(MODULE.claim_due("backfill", 3600, path=self.db))
+
+    # ---- Regression: the coarsest-first dedup must stay off the O(n^2) path ----
+
+    def _reference_accept(self, rows):
+        """The original pairwise scan, kept as the semantic oracle."""
+        accepted_intervals = []
+        accepted = []
+        for row in rows:
+            row_start = int(row["bucket_start"])
+            row_end = row_start + int(row["bucket_seconds"])
+            if any(
+                row_start < other_end and row_end > other_start
+                for other_start, other_end in accepted_intervals
+            ):
+                continue
+            accepted_intervals.append((row_start, row_end))
+            accepted.append((row_start, int(row["bucket_seconds"])))
+        return sorted(accepted)
+
+    def _insert_fixture(self, plan, path):
+        for bucket_start, bucket_seconds, source in plan:
+            MODULE.upsert_sample(bucket_start, bucket_seconds, 60, 6, source=source, path=path)
+
+    def test_dedup_matches_pairwise_reference_on_mixed_granularities(self):
+        import random
+
+        rng = random.Random(20261208)
+        base = int(datetime(2026, 8, 23, 4, 0, tzinfo=timezone.utc).timestamp())
+        end = base + 6 * 3600
+        for _trial in range(40):
+            plan = []
+            for _ in range(rng.randint(0, 30)):
+                seconds = rng.choice([60, 60, 60, 3600, 86400])
+                start = rng.randint(base, end) // seconds * seconds
+                plan.append((start, seconds, "fixture"))
+            self._insert_fixture(plan, self.db)
+            rows = MODULE._window_rows("6h", now=end, path=self.db)[2]
+            got = sorted(
+                (int(row["bucket_start"]), int(row["bucket_seconds"])) for row in rows
+            )
+            # Rebuild the reference from the same raw rows.
+            with closing(MODULE._connect(self.db)) as connection, connection:
+                raw = connection.execute(
+                    """
+                    SELECT bucket_start, bucket_seconds, input_tokens, output_tokens, spend, source
+                      FROM usage_samples
+                     WHERE bucket_start >= ?
+                       AND bucket_start + bucket_seconds <= ?
+                     ORDER BY bucket_seconds DESC, bucket_start ASC
+                    """,
+                    (end - MODULE.TIMEFRAME_SECONDS["6h"], end),
+                ).fetchall()
+            want = self._reference_accept(raw)
+            self.assertEqual(got, want)
+
+    def test_window_dedup_survives_a_large_history_quickly(self):
+        # One year of live minute buckets plus sparse backfills used to make
+        # the coarsest-first dedup quadratic (operator-visible input lag).
+        start = int(datetime(2025, 8, 24, tzinfo=timezone.utc).timestamp())
+        now = start + 365 * 86400
+        batch = []
+        for minute in range(20000):
+            batch.append(
+                (start + minute * 60, 60, "live")
+            )
+        batch.append((start, 86400, "backfill-day"))
+        self._insert_fixture(batch, self.db)
+        began = time.monotonic()
+        series = MODULE.query_series("1y", points=96, now=now, path=self.db)
+        elapsed = time.monotonic() - began
+        self.assertLess(len(series["samples"]), 20000)
+        self.assertLess(elapsed, 5.0, f"query_series('1y') took {elapsed:.2f}s")
+
+    def test_backfill_visible_even_when_minute_history_is_huge(self):
+        start = int(datetime(2025, 8, 24, tzinfo=timezone.utc).timestamp())
+        now = start + 365 * 86400
+        self._insert_fixture(
+            [(start + minute * 60, 60, "live") for minute in range(20000)],
+            self.db,
+        )
+        MODULE.upsert_sample(start, 86400, 86400, 8640, source="backfill-day", path=self.db)
+        rows = MODULE._window_rows("1y", now=now, path=self.db)[2]
+        accepted = {
+            (int(row["bucket_start"]), int(row["bucket_seconds"])) for row in rows
+        }
+        self.assertIn((start, 86400), accepted)
+        self.assertNotIn((start, 60), accepted)
 
 
 if __name__ == "__main__":
