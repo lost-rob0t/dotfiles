@@ -130,7 +130,8 @@
   :request-params nil)
 
 (with-eval-after-load 'org-ql
-  (require 'ai-todo nil t))
+  (require 'ai-todo)
+  (require 'todo-diff))
 
 (provide 'ai-init)
 ;;; ai-init.el ends here

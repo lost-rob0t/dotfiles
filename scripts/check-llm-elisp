@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# check-llm-elisp --- batch-load the gptel tool stack and run its ERT suite.
+#
+# Loads every lisp/llm module that registers gptel tools, re-loads the todo
+# stack to prove registration is dedupe-safe, asserts the expected tool
+# registry contents, then runs the llm ERT tests.
+#
+# Requires a Doom-style straight checkout with gptel and org-ql available.
+#
+# Usage: scripts/check-llm-elisp
+# Environment: EMACS (default: emacs)
+#              STRAIGHT_REPOS (default: ~/.config/emacs/.local/straight/repos)
+# Exit codes: 0 green, 1 test or check failure, 2 environment error
+
+set -euo pipefail
+
+REPO_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+EMACS=${EMACS:-emacs}
+STRAIGHT_REPOS=${STRAIGHT_REPOS:-"$HOME/.config/emacs/.local/straight/repos"}
+
+if [ ! -d "$STRAIGHT_REPOS" ]; then
+    printf 'check-llm-elisp: straight repos not found: %s\n' "$STRAIGHT_REPOS" >&2
+    exit 2
+fi
+
+PROGRAM=$(cat <<'EOF'
+(let ((repos (getenv "STRAIGHT_REPOS"))
+      (root (getenv "CHECK_LLM_ROOT")))
+  (dolist (dir (directory-files repos t "[^.]" t))
+    (when (file-directory-p dir)
+      (add-to-list 'load-path dir)))
+  (dolist (sub '("lisp" "lisp/llm" "lisp/org-helpers" "tests"))
+    (add-to-list 'load-path (expand-file-name sub root)))
+  (require 'ai-init)
+  ;; Reload the todo stack: registration must be dedupe-safe.
+  (load (expand-file-name "lisp/llm/ai-todo.el" root))
+  (load (expand-file-name "lisp/llm/ai-todo.el" root))
+  (load (expand-file-name "lisp/llm/todo-diff.el" root))
+  (require 'ai-dashboard)
+  (ai/dashboard-register-gptel-tools)
+  (ai/image-register-gptel-tools)
+  (ai/prolog-rlm-register-gptel-tool)
+  (let ((count-name
+         (lambda (name)
+           (cl-loop for (_category . tools) in gptel--known-tools
+                    sum (cl-count-if (lambda (entry)
+                                       (string= (car entry) name))
+                                     tools)))))
+    (dolist (name '("write_todo" "list_todos" "clock_in_todo" "clock_out_todo"
+                    "update_todo_state" "get_todo_context" "todo_query"
+                    "todo_today" "todo_read" "todo_edit" "todo_multi_edit"
+                    "todo_replace_subtree" "todo_search_replace"
+                    "apply_todo_patch"
+                    "DashboardListCards" "DashboardUpsertCard"
+                    "DashboardRemoveCard"
+                    "GenerateImage" "EditImage"
+                    "ListPromptTemplates" "ReadPromptTemplate"
+                    "PrologRLM" "Read" "Glob" "Grep" "Edit" "Write"))
+      (unless (gptel-get-tool name)
+        (error "missing tool %s" name))
+      (unless (= 1 (funcall count-name name))
+        (error "tool %s registered %s times (expected 1)"
+               name (funcall count-name name)))))
+  (message "LLM-STACK-OK")
+  (require 'ai-todo-test)
+  (require 'ai-dashboard-test)
+  (require 'ai-prolog-rlm-test)
+  (require 'ai-image-progress-test)
+  (require 'ai-agent-tool-result-test)
+  (require 'prompt-lib-test)
+  (require 'youtube-context-test)
+  (require 'ai-model-config-test)
+  (ert-run-tests-batch-and-exit t))
+EOF
+)
+
+CHECK_LLM_ROOT="$REPO_ROOT" STRAIGHT_REPOS="$STRAIGHT_REPOS" \
+    "$EMACS" -Q --batch --eval "$PROGRAM"

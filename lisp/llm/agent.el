@@ -1,6 +1,7 @@
 ;;; agent.el --- gptel project-agent tools and presets -*- lexical-binding: t; -*-
 
 (require 'ai-agent-core)
+(require 'ai-gptel-tool)
 
 (defun ai/agent--patch-paths (patch)
   "Return every non-null path referenced by unified PATCH headers."
@@ -42,17 +43,10 @@
 
 (defun ai/agent--register (name function category description &optional args confirm aliases)
   "Register a gptel tool and optional ALIASES."
-  (dolist (tool-name (cons name aliases))
-    (when (fboundp 'gptel-get-tool)
-      (ignore-errors (setf (gptel-get-tool tool-name) nil)))
-    (apply #'gptel-make-tool
-           (append (list :name tool-name
-                         :function function
-                         :category category
-                         :description description)
-                   (when args (list :args args))
-                   (when confirm (list :confirm t))))
-    (cl-pushnew tool-name ai/agent-tools :test #'equal)))
+  (ai/gptel-register-tool
+   name function category description
+   :args args :confirm confirm :aliases aliases
+   :tools 'ai/agent-tools))
 
 (setq ai/agent-tools nil)
 

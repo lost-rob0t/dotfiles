@@ -1,12 +1,16 @@
 ;;; todo-diff.el --- Transactional Org subtree editing tools -*- lexical-binding: t; -*-
 
+;; Safe exact-match and diff-based editing for Org todo subtrees.  Builds on
+;; the canonical todo core in ai-todo.el (file resolution, heading lookup).
+
 (require 'cl-lib)
-(require 'gptel)
 (require 'json)
 (require 'org)
 (require 'org-element)
 (require 'seq)
 (require 'subr-x)
+(require 'ai-todo)
+(require 'ai-gptel-tool)
 
 (defgroup ai/todo-edit nil
   "Safe exact-match and diff-based editing for Org todo subtrees."
@@ -14,10 +18,12 @@
   :prefix "ai/todo-edit-")
 
 (defun ai/todo-edit--object (&rest pairs)
-  "Return an alist from alternating string keys and values in PAIRS."
+  "Return an alist with interned keys from alternating keys and values in PAIRS.
+`json-serialize' requires symbol keys."
   (let (result)
     (while pairs
-      (push (cons (pop pairs) (pop pairs)) result))
+      (let ((key (pop pairs)))
+        (push (cons (if (symbolp key) key (intern key)) (pop pairs)) result)))
     (nreverse result)))
 
 (defun ai/todo-edit--json (&rest pairs)
@@ -36,36 +42,6 @@
       (let ((cell (or (assoc key object) (assoc symbol object) (assoc name object))))
         (if cell (cdr cell) default)))
      (t default))))
-
-(defun ai/todo-edit--resolve-file (&optional file)
-  "Resolve FILE or `ai/todo-file' to an absolute path."
-  (let ((candidate (or file (and (boundp 'ai/todo-file) ai/todo-file))))
-    (unless candidate (error "No todo file configured"))
-    (expand-file-name candidate)))
-
-(defun ai/todo-edit--heading-markers (title file)
-  "Return markers for exact heading TITLE in FILE."
-  (with-current-buffer (find-file-noselect file)
-    (unless (derived-mode-p 'org-mode) (org-mode))
-    (org-with-wide-buffer
-     (goto-char (point-min))
-     (let (markers)
-       (org-map-entries
-        (lambda ()
-          (when (string= title (org-get-heading t t t t))
-            (push (copy-marker (line-beginning-position)) markers)))
-        nil 'file)
-       (nreverse markers)))))
-
-(defun ai/todo-edit--heading-marker (title &optional file)
-  "Return the unique marker for exact heading TITLE in FILE."
-  (let* ((file (ai/todo-edit--resolve-file file))
-         (markers (ai/todo-edit--heading-markers title file)))
-    (pcase (length markers)
-      (0 (error "Todo heading not found: %s" title))
-      (1 (car markers))
-      (_ (error "Todo heading is ambiguous (%d exact matches): %s"
-                (length markers) title)))))
 
 (defun ai/todo-edit--bounds (marker)
   "Return subtree bounds for MARKER as a cons cell."
@@ -140,7 +116,7 @@
 (defun ai/todo-read-heading (title &optional file numbered)
   "Read exact todo heading TITLE from FILE.
 When NUMBERED is non-nil, return absolute line numbers."
-  (let* ((marker (ai/todo-edit--heading-marker title file))
+  (let* ((marker (ai/todo--find-heading-marker title file))
          (content (ai/todo-edit--subtree marker)))
     (if numbered
         (with-current-buffer (marker-buffer marker)
@@ -158,7 +134,7 @@ When NUMBERED is non-nil, return absolute line numbers."
 
 (defun ai/todo-edit-exact (title old-text new-text &optional file replace-all preview)
   "Replace exact OLD-TEXT with NEW-TEXT inside todo TITLE."
-  (let* ((marker (ai/todo-edit--heading-marker title file))
+  (let* ((marker (ai/todo--find-heading-marker title file))
          (original (ai/todo-edit--subtree marker))
          (replacement (ai/todo-edit--replace original old-text new-text replace-all))
          (updated (car replacement))
@@ -171,7 +147,7 @@ When NUMBERED is non-nil, return absolute line numbers."
 
 (defun ai/todo-multi-edit (title edits &optional file preview)
   "Apply sequential exact-match EDITS to todo TITLE transactionally."
-  (let* ((marker (ai/todo-edit--heading-marker title file))
+  (let* ((marker (ai/todo--find-heading-marker title file))
          (original (ai/todo-edit--subtree marker))
          (updated original)
          (replacements 0))
@@ -192,7 +168,7 @@ When NUMBERED is non-nil, return absolute line numbers."
 
 (defun ai/todo-replace-subtree (title content &optional file preview)
   "Replace todo TITLE's complete subtree with CONTENT."
-  (let* ((marker (ai/todo-edit--heading-marker title file))
+  (let* ((marker (ai/todo--find-heading-marker title file))
          (original (ai/todo-edit--subtree marker))
          (diff (ai/todo-edit--diff title original content)))
     (unless preview (ai/todo-edit--replace-subtree marker content))
@@ -200,72 +176,16 @@ When NUMBERED is non-nil, return absolute line numbers."
                         "preview" (if preview t :json-false)
                         "diff" diff)))
 
-(defun ai/todo-edit--line-updates (title updates &optional file preview)
-  "Compatibility line editor for todo TITLE using absolute line UPDATES."
-  (let* ((marker (ai/todo-edit--heading-marker title file))
-         (original (ai/todo-edit--subtree marker))
-         (start-line (with-current-buffer (marker-buffer marker)
-                       (line-number-at-pos marker)))
-         (trailing-newline (string-suffix-p "\n" original))
-         (lines (vconcat (split-string original "\n" nil)))
-         (count (length lines)))
-    (when (and trailing-newline (> count 0) (string-empty-p (aref lines (1- count))))
-      (setq lines (seq-subseq lines 0 (1- count))
-            count (1- count)))
-    (dolist (update updates)
-      (let* ((absolute-line (ai/todo-edit--arg update :line))
-             (content (ai/todo-edit--arg update :content))
-             (index (- absolute-line start-line)))
-        (unless (and (integerp absolute-line) (<= 0 index) (< index count))
-          (error "Line %S is outside todo subtree lines %d..%d"
-                 absolute-line start-line (+ start-line count -1)))
-        (aset lines index content)))
-    (let ((updated (concat (string-join (append lines nil) "\n")
-                           (if trailing-newline "\n" ""))))
-      (if preview
-          (ai/todo-edit--json "ok" t "title" title "preview" t
-                              "diff" (ai/todo-edit--diff title original updated))
-        (ai/todo-edit--replace-subtree marker updated)
-        (ai/todo-edit--json "ok" t "title" title
-                            "changes" (length updates)
-                            "diff" (ai/todo-edit--diff title original updated))))))
-
-(defun ai/todo-apply-line-changes (title updates &optional file)
-  "Compatibility wrapper for absolute line updates. Prefer `todo_multi_edit'."
-  (ai/todo-edit--line-updates title updates file nil))
-
-(defun ai/todo-preview-line-changes (title updates &optional file)
-  "Preview compatibility absolute line updates."
-  (ai/todo-edit--line-updates title updates file t))
-
 (defun ai/todo-search-replace (title search replace &optional file)
   "Replace every exact SEARCH occurrence with REPLACE in todo TITLE."
   (ai/todo-edit-exact title search replace file t nil))
-
-(defun ai/todo-get-lines (title start-line end-line &optional file)
-  "Return absolute START-LINE through END-LINE from todo TITLE."
-  (let* ((marker (ai/todo-edit--heading-marker title file))
-         (bounds (ai/todo-edit--bounds marker)))
-    (with-current-buffer (marker-buffer marker)
-      (save-excursion
-        (goto-char (car bounds))
-        (let ((heading-start (line-number-at-pos)))
-          (unless (and (<= heading-start start-line end-line)
-                       (<= end-line (line-number-at-pos (cdr bounds))))
-            (error "Requested lines are outside the todo subtree"))
-          (forward-line (- start-line heading-start))
-          (let ((start (line-beginning-position)))
-            (forward-line (1+ (- end-line start-line)))
-            (ai/todo-edit--json
-             "ok" t "title" title "start_line" start-line "end_line" end-line
-             "content" (buffer-substring-no-properties start (min (point) (cdr bounds))))))))))
 
 (defun ai/todo-apply-patch (title patch &optional file preview)
   "Apply unified PATCH to todo TITLE using isolated temporary files.
 The patch is never run against the actual Org file."
   (unless (executable-find "patch")
     (error "The patch executable is required"))
-  (let* ((marker (ai/todo-edit--heading-marker title file))
+  (let* ((marker (ai/todo--find-heading-marker title file))
          (original (ai/todo-edit--subtree marker))
          (input (make-temp-file "todo-patch-input-"))
          (patch-file (make-temp-file "todo-patch-"))
@@ -294,125 +214,76 @@ The patch is never run against the actual Org file."
         (when (file-exists-p temporary) (delete-file temporary)))
       (kill-buffer log))))
 
-(defun ai/todo-edit--register (name function description args &optional confirm)
-  "Register todo tool NAME using FUNCTION, DESCRIPTION, and ARGS."
-  (when (fboundp 'gptel-get-tool)
-    (ignore-errors (setf (gptel-get-tool name) nil)))
-  (apply #'gptel-make-tool
-         (append (list :name name :function function
-                       :category "todo_editing" :description description
-                       :args args)
-                 (when confirm (list :confirm t)))))
-
-(ai/todo-edit--register
- "todo_read" #'ai/todo-read-heading
- "Read one exact todo heading and its subtree."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "file" :type string :optional t :description "Todo Org file")
-   (:name "numbered" :type boolean :optional t :description "Include absolute line numbers")))
-
-(ai/todo-edit--register
- "todo_edit" #'ai/todo-edit-exact
- "Replace exact text inside one todo subtree and return a unified diff."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "old_text" :type string :description "Exact text with enough context to be unique")
-   (:name "new_text" :type string :description "Replacement text")
-   (:name "file" :type string :optional t :description "Todo Org file")
-   (:name "replace_all" :type boolean :optional t :description "Replace every exact match")
-   (:name "preview" :type boolean :optional t :description "Return diff without writing")) t)
-
-(ai/todo-edit--register
- "todo_multi_edit" #'ai/todo-multi-edit
- "Apply multiple exact edits to one todo subtree as one transaction."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "edits" :type array
-          :items (:type object
-                  :properties (:old_text (:type string :description "Exact text to replace")
-                               :new_text (:type string :description "Replacement text")
-                               :replace_all (:type boolean :description "Replace all exact matches"))
-                  :required ["old_text" "new_text"]
-                  :additionalProperties :json-false)
-          :description "Ordered exact-match edits")
-   (:name "file" :type string :optional t :description "Todo Org file")
-   (:name "preview" :type boolean :optional t :description "Return diff without writing")) t)
-
-(ai/todo-edit--register
- "todo_replace_subtree" #'ai/todo-replace-subtree
- "Replace a complete todo subtree and return a unified diff."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "content" :type string :description "Complete replacement subtree")
-   (:name "file" :type string :optional t :description "Todo Org file")
-   (:name "preview" :type boolean :optional t :description "Return diff without writing")) t)
-
-(ai/todo-edit--register
- "apply_todo_line_changes" #'ai/todo-apply-line-changes
- "Compatibility line-number editor. Prefer todo_multi_edit."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "updates" :type array
-          :items (:type object
-                  :properties (:line (:type integer :description "Absolute line number")
-                               :content (:type string :description "Complete replacement line"))
-                  :required ["line" "content"]
-                  :additionalProperties :json-false)
-          :description "Absolute line replacements")
-   (:name "file" :type string :optional t :description "Todo Org file")) t)
-
-(ai/todo-edit--register
- "preview_todo_changes" #'ai/todo-preview-line-changes
- "Preview compatibility line-number changes."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "updates" :type array
-          :items (:type object
-                  :properties (:line (:type integer :description "Absolute line number")
-                               :content (:type string :description "Complete replacement line"))
-                  :required ["line" "content"]
-                  :additionalProperties :json-false)
-          :description "Absolute line replacements")
-   (:name "file" :type string :optional t :description "Todo Org file")))
-
-(ai/todo-edit--register
- "todo_search_replace" #'ai/todo-search-replace
- "Replace every exact string occurrence within one todo subtree."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "search" :type string :description "Exact text to replace")
-   (:name "replace" :type string :description "Replacement text")
-   (:name "file" :type string :optional t :description "Todo Org file")) t)
-
-(ai/todo-edit--register
- "get_todo_lines" #'ai/todo-get-lines
- "Read an inclusive absolute line range within one todo subtree."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "start_line" :type integer :description "First absolute line")
-   (:name "end_line" :type integer :description "Last absolute line")
-   (:name "file" :type string :optional t :description "Todo Org file")))
-
-(ai/todo-edit--register
- "apply_todo_patch" #'ai/todo-apply-patch
- "Apply a unified patch to an isolated copy of a todo subtree, then replace the subtree atomically."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "patch" :type string :description "Unified patch generated against the subtree")
-   (:name "file" :type string :optional t :description "Todo Org file")
-   (:name "preview" :type boolean :optional t :description "Return diff without writing")) t)
-
-(ai/todo-edit--register
- "read_todo_numbered" (lambda (title &optional file)
-                         (ai/todo-read-heading title file t))
- "Read one exact todo subtree with absolute line numbers."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "file" :type string :optional t :description "Todo Org file")))
-
-(ai/todo-edit--register
- "read_todo_heading" #'ai/todo-read-heading
- "Read one exact todo subtree."
- '((:name "title" :type string :description "Exact heading title")
-   (:name "file" :type string :optional t :description "Todo Org file")))
-
-(defvar ai/todo-edit-tools
-  '("todo_read" "todo_edit" "todo_multi_edit" "todo_replace_subtree"
-    "apply_todo_line_changes" "preview_todo_changes" "todo_search_replace"
-    "get_todo_lines" "apply_todo_patch" "read_todo_numbered"
-    "read_todo_heading")
+(defvar ai/todo-edit-tools nil
   "Tool names for safe Org todo editing.")
+
+(ai/gptel-register-tool
+ "todo_read" #'ai/todo-read-heading "todo_editing"
+ "Read one exact todo heading and its subtree."
+ :args '((:name "title" :type string :description "Exact heading title")
+         (:name "file" :type string :optional t :description "Todo Org file")
+         (:name "numbered" :type boolean :optional t
+                :description "Include absolute line numbers"))
+ :tools 'ai/todo-edit-tools)
+
+(ai/gptel-register-tool
+ "todo_edit" #'ai/todo-edit-exact "todo_editing"
+ "Replace exact text inside one todo subtree and return a unified diff."
+ :args '((:name "title" :type string :description "Exact heading title")
+         (:name "old_text" :type string :description "Exact text with enough context to be unique")
+         (:name "new_text" :type string :description "Replacement text")
+         (:name "file" :type string :optional t :description "Todo Org file")
+         (:name "replace_all" :type boolean :optional t :description "Replace every exact match")
+         (:name "preview" :type boolean :optional t :description "Return diff without writing"))
+ :confirm t
+ :tools 'ai/todo-edit-tools)
+
+(ai/gptel-register-tool
+ "todo_multi_edit" #'ai/todo-multi-edit "todo_editing"
+ "Apply multiple exact edits to one todo subtree as one transaction."
+ :args '((:name "title" :type string :description "Exact heading title")
+         (:name "edits" :type array
+                :items (:type object
+                        :properties (:old_text (:type string :description "Exact text to replace")
+                                     :new_text (:type string :description "Replacement text")
+                                     :replace_all (:type boolean :description "Replace all exact matches"))
+                        :required ["old_text" "new_text"]
+                        :additionalProperties :json-false)
+                :description "Ordered exact-match edits")
+         (:name "file" :type string :optional t :description "Todo Org file")
+         (:name "preview" :type boolean :optional t :description "Return diff without writing"))
+ :confirm t
+ :tools 'ai/todo-edit-tools)
+
+(ai/gptel-register-tool
+ "todo_replace_subtree" #'ai/todo-replace-subtree "todo_editing"
+ "Replace a complete todo subtree and return a unified diff."
+ :args '((:name "title" :type string :description "Exact heading title")
+         (:name "content" :type string :description "Complete replacement subtree")
+         (:name "file" :type string :optional t :description "Todo Org file")
+         (:name "preview" :type boolean :optional t :description "Return diff without writing"))
+ :confirm t
+ :tools 'ai/todo-edit-tools)
+
+(ai/gptel-register-tool
+ "todo_search_replace" #'ai/todo-search-replace "todo_editing"
+ "Replace every exact string occurrence within one todo subtree."
+ :args '((:name "title" :type string :description "Exact heading title")
+         (:name "search" :type string :description "Exact text to replace")
+         (:name "replace" :type string :description "Replacement text")
+         (:name "file" :type string :optional t :description "Todo Org file"))
+ :confirm t
+ :tools 'ai/todo-edit-tools)
+
+(ai/gptel-register-tool
+ "apply_todo_patch" #'ai/todo-apply-patch "todo_editing"
+ "Apply a unified patch to an isolated copy of a todo subtree, then replace the subtree atomically."
+ :args '((:name "title" :type string :description "Exact heading title")
+         (:name "patch" :type string :description "Unified patch generated against the subtree")
+         (:name "file" :type string :optional t :description "Todo Org file")
+         (:name "preview" :type boolean :optional t :description "Return diff without writing"))
+ :confirm t
+ :tools 'ai/todo-edit-tools)
 
 (provide 'todo-diff)
 ;;; todo-diff.el ends here

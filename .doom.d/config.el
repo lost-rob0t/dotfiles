@@ -10,7 +10,7 @@
 (autoload #'nsa/async-shell-command-alert "saved" nil t)
 (autoload #'nsa/auth-source-get "saved" nil nil)
 (autoload #'lish-vterm "lish" nil t)
-(autoload #'ai/todo-list-todos-with-context "ai-sced" nil nil)
+(autoload #'ai/todo-list-todos-with-context "ai-todo" nil nil)
 (autoload #'org-gptel-generate-flashcards "flashcard" nil t)
 
 (setq doom-theme 'doom-outrun-electric)
@@ -894,7 +894,7 @@ strings."
   (setf (alist-get 'org-mode gptel-prompt-prefix-alist) "@user\n")
   (setf (alist-get 'org-mode gptel-response-prefix-alist) "@assistant\n"))
 
-(defun ai/todo-chat ()
+(defun ai/todo-boxer ()
   "Start a interactive todo chat"
   (interactive)
   (let ((gptel--system-message (alist-get 'time-boxer gptel-directives)))
