@@ -94,6 +94,13 @@ function under(child, parent) {
   return rel === "" || (!rel.startsWith(`..${path.sep}`) && rel !== ".." && !path.isAbsolute(rel))
 }
 
+// git metadata under <repo>/.git (refs, hooks, info/exclude) is git's own
+// domain, not working-tree content; plumbing writes there are legitimate
+function underWorkingTree(child, main) {
+  if (!under(child, main)) return false
+  return !path.relative(main, child).split(path.sep).includes(".git")
+}
+
 function projectSlug(toplevel) {
   let name = path.basename(toplevel)
   if (name.endsWith(".git")) name = name.slice(0, -".git".length)
@@ -246,14 +253,14 @@ function shellViolations(command, baseDir, primary) {
       const origin = verdict.base ? resolveAgainst(cwd, verdict.base) : cwd
       for (const target of verdict.targets) {
         const abs = resolveAgainst(origin, target)
-        if (under(abs, primary)) hits.push(abs)
+        if (underWorkingTree(abs, primary)) hits.push(abs)
       }
     }
     for (const m of segment.matchAll(/(?:^|[\s;&|])(?:\d*>>?|&>?)\s*([^\s;&|]+)/g)) {
       const target = m[1]
       if (target.startsWith("&")) continue // 2>&1 style fd dups
       const abs = resolveAgainst(cwd, target)
-      if (under(abs, primary)) hits.push(abs)
+      if (underWorkingTree(abs, primary)) hits.push(abs)
     }
   }
   return hits
@@ -329,7 +336,7 @@ export default {
         const raw = input.filePath ?? input.path ?? input.file
         if (typeof raw !== "string" || !raw) return
         const abs = resolveAgainst(dir, raw)
-        if (under(abs, facts.main)) {
+        if (underWorkingTree(abs, facts.main)) {
           if (session.parentID) throw new Error(subagentRefusal(repoName))
           throw new Error(workflowRefusal("direct file mutation", repoName))
         }

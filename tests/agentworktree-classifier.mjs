@@ -114,6 +114,9 @@ const mustBlock = [
 ]
 
 const mustAllow = [
+  // git metadata is plumbing, not working-tree content
+  ["top", "bash", { command: "echo .opencode/ >> .git/info/exclude" }],
+  ["top", "write", { path: path.join(repo, ".git", "info", "exclude"), content: ".opencode/\n" }],
   // read-only and state operations in the primary checkout
   ["top", "bash", { command: "git status --short" }],
   ["top", "bash", { command: "git merge main" }],

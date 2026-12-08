@@ -33,6 +33,40 @@ let
     '';
   };
 
+  # OpenCode 2.4.x does not load hook plugins from the `plugins` config
+  # array (plain paths, file:// URLs, and packaged local dirs all stay
+  # inert; verified 2026-12-08 against 2.4.1 and 2.4.4), while project
+  # .opencode/plugins/ directories auto-load reliably — but only as REAL
+  # directories: symlinked plugin dirs are skipped by the loader. This
+  # helper arms a repository with real copies of the config-dir guard
+  # plugins so the agentworktree and rmguard hooks actually fire there;
+  # re-run it after updating the guard plugins to refresh the copies.
+  opencodeGuardInit = pkgs.writeShellApplication {
+    name = "opencode-guard-init";
+    runtimeInputs = [ pkgs.coreutils ];
+    text = ''
+      set -euo pipefail
+      config_plugins="''${OPENCODE_CONFIG_PLUGINS:-$HOME/.config/opencode/plugins}"
+      for repo in "''${@:-.}"; do
+        if [ ! -d "$repo" ]; then
+          printf 'opencode-guard-init: not a directory: %s\n' "$repo" >&2
+          exit 1
+        fi
+        mkdir -p "$repo/.opencode/plugins"
+        for guard in agentworktree rmguard; do
+          if [ -d "$config_plugins/$guard" ]; then
+            target="$repo/.opencode/plugins/$guard"
+            rm -rf "''${target}.tmp"
+            cp -rL "$config_plugins/$guard" "''${target}.tmp"
+            rm -rf "$target"
+            mv "''${target}.tmp" "$target"
+            printf 'opencode-guard-init: armed %s in %s\n' "$guard" "$repo"
+          fi
+        done
+      done
+    '';
+  };
+
   commandType = types.submodule {
     options = {
       enable = mkOption {
@@ -753,7 +787,8 @@ in
       ++ lib.optionals cfg.web.enable [
         opencodeAttach
         opencodeWebOpen
-      ];
+      ]
+      ++ [ opencodeGuardInit ];
     home.sessionVariables.OPENCODE_GLOBAL_SKILLS_CHECKOUT = cfg.globalSkills.sourceCheckout;
 
     home.file."${config.xdg.configHome}/opencode/AGENTS.md" = mkIf (cfg.globalAgentsFile != null) {
