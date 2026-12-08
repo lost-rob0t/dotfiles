@@ -111,16 +111,20 @@ tmp_form=$(mktemp "${TMPDIR:-/tmp}/kb-ingest-form-XXXXXX.el")
   printf '(setenv "KB_ROAM_VISIBILITY" %s)\n' "$(lisp_str "$visibility")"
   printf '(setenv "KB_ROAM_AI" %s)\n' "$(lisp_str "$ai")"
   printf '(load-file %s)\n' "$(lisp_str "$KB_ROAM_ELISP")"
+  # emacsclient mode reads the result back through this variable; batch mode
+  # princs it directly (see the invocation branches below).
   if [[ -n "$document_file" ]]; then
-    printf '(princ (kb-roam-cli-write-document))\n'
+    printf '(setq kb-roam-result (kb-roam-cli-write-document))\n'
   else
-    printf '(princ (kb-roam-cli-ingest))\n'
+    printf '(setq kb-roam-result (kb-roam-cli-ingest))\n'
   fi
 } >"$tmp_form"
 
 if emacsclient --eval t >/dev/null 2>&1; then
-  emacsclient --eval "(progn (load-file $(lisp_str "$tmp_form")) t)" \
+  emacsclient --eval \
+    "(progn (load-file $(lisp_str "$tmp_form")) kb-roam-result)" \
     | sed -e 's/^"//' -e 's/"$//' -e 's/\\n/\n/g'
 else
+  printf '(princ kb-roam-result)\n' >>"$tmp_form"
   emacs -Q --batch --load "$tmp_form"
 fi

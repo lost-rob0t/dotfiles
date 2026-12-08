@@ -41,12 +41,28 @@ private subtrees before Org HTML export and excludes them.
 
 * Commands
 - =kb-ingest=: Emacs-backed note writer; private by default.
-- =opencode-session-to-org [SESSION]=: sanitized OpenCode session export -> private Org.
+- =opencode-session-to-org [SESSION] [--sanitize]=: OpenCode session -> private Org document, updated in place per session (raw transcript by default; =--sanitize= redacts text and tool inputs).
 - =roam-censor check=: Emacs manifest -> Prolog policy gate and generated mega KB.
 - =roam-censor build=: rebuild =~/.cache/kb-roam/roam-mega-kb.pl=.
 - =roam-publish=: censor first, then export public notes and dailies.
 - =check-roam-publish=: local CI equivalent.
 
+* Session serialization (kblog)
+
+Every OpenCode session is serialized into the workspace automatically. The
+=kblog= hook plugin (=opencode/plugins/kblog/index.ts=, registered by
+=opencode-kblog.nix=) fires on =session.idle= and runs
+=opencode-session-to-org <session-id>=. The document lives at the
+deterministic path =ai/sessions/YYYY/MM/<stamp>-<session-id>.org= under
+=$KB_ROAM_ROOT=, carries the session id as its Org =:ID:=, and is rewritten
+in place at every end of turn through =kb-roam-write-document=, preserving
+file identity and AI tag. The raw transcript is the default because the KB
+is useless as redaction stubs; the file stays private and publication still
+passes the censor gate. Reasoning parts are never serialized.
+
+=KBLOG_DISABLE= silences syncing, =KBLOG_COOLDOWN_MS= tunes the per-session
+cooldown (default 20 s). Trigger tests live in =tests/kblog-trigger.mjs=
+(flake check =kblog-trigger=) and the writer chain in =tests/kb-roam-session.sh=.
 
 * Exact repository documents
 

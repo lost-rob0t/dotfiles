@@ -472,6 +472,19 @@
           node harness.mjs
           touch "$out"
         '';
+
+      kblogTriggerCheck = pkgs.runCommand "kblog-trigger-check"
+        {
+          nativeBuildInputs = [ pkgs.nodejs ];
+          plugin = ./opencode/plugins/kblog/index.ts;
+          harness = ./tests/kblog-trigger.mjs;
+        }
+        ''
+          cp "$plugin" plugin.mjs
+          cp "$harness" harness.mjs
+          node harness.mjs
+          touch "$out"
+        '';
     in
     {
       nixosConfigurations = {
@@ -534,6 +547,7 @@
         codex-config-patch = codexConfigPatchCheck;
         opencode-commands = opencodeCommandsCheck;
         rmguard-classifier = rmguardClassifierCheck;
+        kblog-trigger = kblogTriggerCheck;
         opencode-prolog = import ./tests/opencode-prolog.nix {
           inherit home-manager lib pkgs;
           inputs = { inherit skills; };

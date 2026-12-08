@@ -84,3 +84,4 @@ literate_change_step(4, run_syntax_checks_and_relevant_tests_before_merge).
 literate_rule(new_generated_file_without_source_needs_a_source_before_extension).
 literate_rule(never_create_parallel_sources_of_truth).
 literate_gate(check_literate_sync_green_before_claiming_completion).
+literate_pair('nix/home-manager/mods/opencode-kblog.org', 'nix/home-manager/mods/opencode-kblog.nix').

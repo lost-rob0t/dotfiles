@@ -10,9 +10,30 @@ else
   "$ROAM_CENSOR_CMD" check
 fi
 
-form='(progn (load-file (getenv "KB_ROAM_ELISP")) (princ (kb-roam-cli-publish)))'
+# emacsclient does not forward the client environment to the server, so the
+# KB_ROAM_* variables must be set server-side via a form file (see kb-ingest).
+lisp_str() {
+  local s=${1//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '"%s"' "$s"
+}
+
+tmp_form=$(mktemp "${TMPDIR:-/tmp}/roam-publish-form-XXXXXX.el")
+{
+  while IFS='=' read -r name value; do
+    case "$name" in
+      KB_ROAM_*|ROAM_*) printf '(setenv %s %s)\n' "$(lisp_str "$name")" "$(lisp_str "$value")" ;;
+    esac
+  done < <(env | sort)
+  printf '(load-file %s)\n' "$(lisp_str "$KB_ROAM_ELISP")"
+  printf '(setq kb-roam-result (kb-roam-cli-publish))\n'
+} >"$tmp_form"
+
 if emacsclient --eval t >/dev/null 2>&1; then
-  emacsclient --eval "$form" | sed -e 's/^"//' -e 's/"$//' -e 's/\\n/\n/g'
+  emacsclient --eval \
+    "(progn (load-file $(lisp_str "$tmp_form")) kb-roam-result)" \
+    | sed -e 's/^"//' -e 's/"$//' -e 's/\\n/\n/g'
 else
-  emacs -Q --batch --eval "$form"
+  printf '(princ kb-roam-result)\n' >>"$tmp_form"
+  emacs -Q --batch --load "$tmp_form"
 fi

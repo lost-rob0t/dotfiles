@@ -84,16 +84,24 @@ set -euo pipefail
 if [[ "$1 $2" == "session list" ]]; then
   printf '[{"id":"ses_test"}]\n'
 elif [[ "$1 $2" == "session export" ]]; then
-  printf '{"id":"ses_test","messages":[{"role":"assistant","text":"hello"}]}\n'
+  printf '%s\n' '{"info":{"id":"ses_test","title":"smoke","time":{"created":1796697000000},
+    "location":{"directory":"/tmp/smoke"}},
+    "messages":[{"id":"m1","type":"user","time":{"created":1796697000000},
+      "text":"smoke probe","files":[]}]}'
 else
   exit 2
 fi
 SH
 chmod +x "$TMP/bin/opencode"
 
-PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/opencode-session-to-org" ses_test >/dev/null
-session_file=$(grep -Rl '^#+AI_SESSION_ID: ses_test$' "$KB_ROAM_ROOT/ai/sessions")
+session_file=$(PATH="$TMP/bin:$PATH" bash "$ROOT/scripts/opencode-session-to-org" ses_test)
 grep -q '^#+ROAM_VISIBILITY: private$' "$session_file"
-grep -q ':opencode:session:' "$session_file"
+grep -q '^#+AI_SESSION_ID: ses_test$' "$session_file"
+grep -q '^:ID: ses_test$' "$session_file"
+grep -q 'smoke probe' "$session_file"
+[[ "$session_file" == *"/ai/sessions/2026/12/20261207-ses_test.org" ]] || {
+  echo "unexpected deterministic session path: $session_file" >&2
+  exit 1
+}
 
 echo "kb-roam tests: OK"

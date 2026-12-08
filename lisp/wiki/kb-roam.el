@@ -283,6 +283,275 @@ against the same user are outside this local-writer boundary."
       (kb-roam-write-note title body '("opencode" "session") "session"
                           (concat "opencode:" session-id) "private" t session-id))))
 
+;;; Session sync (kblog)
+;;
+;; Every OpenCode session becomes ONE Org document at a deterministic path
+;; (ai/sessions/YYYY/MM/<stamp>-<session-id>.org) that is updated in place at
+;; each end-of-turn through `kb-roam-write-document'.  The document carries
+;; the session id as its Org ID, so the file is addressable, idempotent, and
+;; private by default.  Reasoning parts are never serialized.
+
+(defconst kb-roam-session-max-messages 300)
+(defconst kb-roam-session-user-cap 8000)
+(defconst kb-roam-session-text-cap 6000)
+(defconst kb-roam-session-input-cap 240)
+
+(defun kb-roam--session-json (json-file)
+  (json-parse-string
+   (with-temp-buffer (insert-file-contents json-file) (buffer-string))
+   :object-type 'alist :array-type 'list :null-object nil :false-object nil))
+
+(defun kb-roam--session-time (ms fmt)
+  (format-time-string fmt (/ (float ms) 1000.0)))
+
+(defun kb-roam--session-single-line (value cap)
+  (let ((flat (string-trim (replace-regexp-in-string "[\r\n\t ]+" " " (or value "")))))
+    (if (> (length flat) cap) (concat (substring flat 0 cap) " …") flat)))
+
+(defun kb-roam--session-escape-src (text)
+  "Escape TEXT for verbatim inclusion in a source block (org comma rule)."
+  (with-temp-buffer
+    (insert (or text ""))
+    (goto-char (point-min))
+    (while (not (eobp))
+      (when (looking-at ",*\\(?:\\*\\|#\\+\\)") (insert ","))
+      (forward-line 1))
+    (buffer-string)))
+
+(defun kb-roam--session-src-block (text)
+  (concat "#+begin_src text\n"
+          (kb-roam--session-escape-src text)
+          (unless (string-suffix-p "\n" (or text "")) "\n")
+          "#+end_src\n"))
+
+(defun kb-roam--session-cap (text cap)
+  (if (> (length text) cap)
+      (concat (substring text 0 cap) "\n… [truncated]")
+    text))
+
+(defun kb-roam--session-input-head (input)
+  "One-line head of a tool call input for the transcript."
+  (let* ((preferred '(command file_path path query pattern url
+                      description id name))
+         (head (or (seq-some
+                    (lambda (key)
+                      (let ((value (and (listp input) (alist-get key input))))
+                        (when (stringp value) value)))
+                    preferred)
+                   (and input (not (seq-empty-p input)) (json-encode input)))))
+    (kb-roam--session-single-line head kb-roam-session-input-cap)))
+
+(defun kb-roam--session-model-id (model)
+  (if (or (stringp model) (not model))
+      (or model "?")
+    (format "%s/%s" (or (alist-get 'providerID model) "?")
+            (or (alist-get 'id model) "?"))))
+
+(defun kb-roam--session-message-heading (message)
+  (let* ((created (alist-get 'created (alist-get 'time message)))
+         (stamp (if (numberp created)
+                    (kb-roam--session-time created "[%H:%M]")
+                  "[?]")))
+    (pcase (alist-get 'type message)
+      ("user" (format "** %s User" stamp))
+      ("assistant"
+       (format "** %s Assistant %s (%s)"
+               stamp
+               (or (alist-get 'agent message) "build")
+               (kb-roam--session-model-id (alist-get 'model message))))
+      (_ (format "** %s %s" stamp (or (alist-get 'type message) "message"))))))
+
+(defun kb-roam--session-render-user (message)
+  "Render an exported user message body (without its heading)."
+  (let ((out ""))
+    (let ((text (alist-get 'text message)))
+      (when (stringp text)
+        (setq out (concat
+                   out
+                   (kb-roam--session-src-block
+                    (kb-roam--session-cap text kb-roam-session-user-cap))
+                   "\n"))))
+    (let ((files (append (alist-get 'files message) nil)))
+      (when files
+        (setq out (concat
+                   out
+                   (format "- attached: %s\n"
+                           (string-join
+                            (mapcar (lambda (f)
+                                      (if (stringp f) (format "~%s~" f) "?"))
+                                    files)
+                            ", "))))))
+    out))
+
+(defun kb-roam--session-render-tool (part)
+  "Render one exported tool part as a transcript list entry."
+  (let* ((state (alist-get 'state part))
+         (input (and (listp state) (alist-get 'input state)))
+         (status (or (and (listp state) (alist-get 'status state)) "?"))
+         (head (kb-roam--session-input-head input)))
+    (format "- =%s= %s → %s\n"
+            (or (alist-get 'name part) "tool")
+            (if (string-empty-p head) "" (format "~%s~" head))
+            status)))
+
+(defun kb-roam--session-render-assistant (message)
+  "Render an exported assistant message body (without its heading).
+Text parts become source blocks; tool parts become one-line entries.
+Reasoning parts are deliberately never serialized."
+  (let ((chunks "")
+        (tool-count 0))
+    (dolist (part (append (alist-get 'content message) nil))
+      (let ((kind (alist-get 'type part)))
+        (cond
+         ((equal kind "text")
+          (let ((text (alist-get 'text part)))
+            (when (and (stringp text) (not (string-empty-p text)))
+              (setq chunks
+                    (concat chunks
+                            (kb-roam--session-src-block
+                             (kb-roam--session-cap text kb-roam-session-text-cap))
+                            "
+")))))
+         ((equal kind "tool")
+          (setq tool-count (1+ tool-count))
+          (setq chunks (concat chunks (kb-roam--session-render-tool part)))))))
+    (when (> tool-count 0)
+      (setq chunks (concat (format "- %d tool call(s)
+" tool-count) chunks)))
+    (unless (string-empty-p chunks)
+      (setq chunks (concat chunks "
+")))
+    chunks))
+
+(defun kb-roam--session-render-message (message)
+  "Render one exported message as an Org string (heading + body)."
+  (let ((heading (concat (kb-roam--session-message-heading message) "\n"))
+        (body (pcase (alist-get 'type message)
+                ("user" (kb-roam--session-render-user message))
+                ("assistant" (kb-roam--session-render-assistant message))
+                (_ ""))))
+    (if (string-empty-p body) heading (concat heading body "\n"))))
+
+(defun kb-roam-session-document (session-id json-file)
+  "Build the syncable session plist (:text :relative) from an export JSON.
+Signals `kb-roam-session-empty' when the export has no user turns."
+  (let* ((data (kb-roam--session-json json-file))
+         (info (or (alist-get 'info data) data))
+         (messages (append (or (alist-get 'messages data) nil)))
+         (session-id (or (and info (alist-get 'id info)) session-id))
+         (created (alist-get 'created (alist-get 'time info)))
+         (updated (alist-get 'updated (alist-get 'time info)))
+         (stamp-base (or (and (numberp created) created)
+                         (and (numberp updated) updated) 0))
+         (relative (format "ai/sessions/%s/%s/%s-%s.org"
+                           (kb-roam--session-time stamp-base "%Y")
+                           (kb-roam--session-time stamp-base "%m")
+                           (kb-roam--session-time stamp-base "%Y%m%d")
+                           session-id))
+         (title (kb-roam--session-single-line (alist-get 'title info) 80))
+         (directory (or (and info (alist-get 'directory (alist-get 'location info)))
+                        ""))
+         (project-tag (kb-roam--normalize-tag
+                       (directory-file-name (file-name-as-directory directory))))
+         (agent (or (alist-get 'agent info) "build"))
+         (cost (alist-get 'cost info))
+         (tool-total (apply #'+ (mapcar
+                                 (lambda (m)
+                                   (seq-count
+                                    (lambda (p)
+                                      (equal (alist-get 'type p) "tool"))
+                                    (append (alist-get 'content m) nil)))
+                                 messages)))
+         (elided (> (length messages) kb-roam-session-max-messages))
+         (messages (if elided
+                       (last messages kb-roam-session-max-messages)
+                     messages))
+         (user-count (seq-count (lambda (m) (equal (alist-get 'type m) "user"))
+                                messages)))
+    (when (zerop user-count)
+      (error "Session %s has no user turns; nothing to serialize" session-id))
+    (let* ((tags (string-join (delq nil (list "opencode" "session"
+                                              (unless (string-empty-p project-tag)
+                                                project-tag)))
+                              ":"))
+           (transcript (if elided
+                           (concat "- Earlier messages elided (kept last "
+                                   (number-to-string kb-roam-session-max-messages)
+                                   ")\n\n")
+                         "")
+                       ))
+      (list :text (concat
+                   ":PROPERTIES:\n:ID: " session-id "\n:END:\n"
+                   "#+TITLE: OpenCode session " session-id
+                   (unless (string-empty-p title) (concat " — " title)) "\n"
+                   "#+FILETAGS: :" tags ":\n"
+                   "#+ROAM_KIND: session\n"
+                   "#+AI_SESSION_ID: " session-id "\n"
+                   "\n"
+                   "* Session\n"
+                   ":PROPERTIES:\n"
+                   ":AI_SESSION_ID: " session-id "\n"
+                   (unless (string-empty-p directory)
+                     (concat ":PROJECT: " directory "\n"))
+                   ":MODEL: " (kb-roam--session-model-id
+                              (alist-get 'model info)) "\n"
+                   ":AGENT: " agent "\n"
+                   (when (numberp created)
+                     (concat ":CREATED: "
+                             (kb-roam--session-time created "[%Y-%m-%d %a %H:%M]")
+                             "\n"))
+                   (when (numberp updated)
+                     (concat ":UPDATED: "
+                             (kb-roam--session-time updated "[%Y-%m-%d %a %H:%M]")
+                             "\n"))
+                   (when (numberp cost)
+                     (concat ":COST: " (number-to-string cost) "\n"))
+                   (format ":TURNS: %d\n" user-count)
+                   (format ":TOOL_CALLS: %d\n" tool-total)
+                   ":END:\n"
+                   "\n"
+                   "* Transcript\n"
+                   "\n"
+                   transcript
+                   (string-join (mapcar #'kb-roam--session-render-message messages)))
+            :relative relative))))
+
+(defun kb-roam--session-apply-ai-tag (text tag)
+  "Carry the existing AI_TAG forward in regenerated TEXT so the audited
+writer accepts the update as an identity-preserving one."
+  (if (or (null tag) (string-empty-p tag))
+      text
+    (with-temp-buffer
+      (insert text)
+      (goto-char (point-min))
+      (if (re-search-forward "^#\\+TITLE:.*\n" nil t)
+          (insert "#+AI_TAG: " tag "\n")
+        (goto-char (point-max))
+        (insert "#+AI_TAG: " tag "\n"))
+      (buffer-string))))
+
+(defun kb-roam-cli-session-sync ()
+  "Update the deterministic per-session Org document from env setup.
+Reads KB_ROAM_SESSION_ID, KB_ROAM_SESSION_JSON and KB_ROAM_SESSION_SOURCE,
+writes through `kb-roam-write-document', and prints the written path."
+  (let* ((session-id (kb-roam--env "KB_ROAM_SESSION_ID" ""))
+         (json-file (kb-roam--env "KB_ROAM_SESSION_JSON" ""))
+         (source (kb-roam--env "KB_ROAM_SESSION_SOURCE"
+                               (concat "opencode-session:" session-id))))
+    (when (string-empty-p session-id) (error "KB_ROAM_SESSION_ID is required"))
+    (unless (file-readable-p json-file) (error "Unreadable session JSON"))
+    (let* ((doc (kb-roam-session-document session-id json-file))
+           (relative (plist-get doc :relative))
+           (path (kb-roam--document-path relative))
+           (old (kb-roam--document-text path))
+           (old-tag (and old (with-temp-buffer (insert old)
+                              (kb-roam--keyword "AI_TAG"))))
+           (text (kb-roam--session-apply-ai-tag (plist-get doc :text) old-tag))
+           (expected (if old (secure-hash 'sha256 old) "absent")))
+      (kb-roam-write-document relative text source expected)
+      path)))
+
+
 (defun kb-roam--org-files ()
   (directory-files-recursively (kb-roam-root) "\\.org\\'"))
 
