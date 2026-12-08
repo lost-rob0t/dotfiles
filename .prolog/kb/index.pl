@@ -17,6 +17,8 @@
 :- consult("literate_sync").
 :- consult("gpt_todos_sync").
 :- consult("forgejo_ci").
+:- consult("prolog_verify_usage").
+:- consult("cluster_ops_infra").
 :- consult("opencode_commands").
 :- consult("opencode_providers").
 :- consult("agentprolog").
