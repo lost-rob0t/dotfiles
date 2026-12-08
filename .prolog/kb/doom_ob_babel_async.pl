@@ -25,6 +25,21 @@ ob_shell_native_async('org 9.8.9 comint async, requires :session').
 % evals while long-running blocks execute; diagnose from files instead.
 emacs_daemon_probe_rule('no emacsclient evals while async blocks run (operator report 2026-12-08)').
 
+% 2026-12-08 follow-up: the live session accumulated junk babel alist
+% entries at runtime (setq'd outside the repo: a literal (prolo . t) plus
+% p/pr/pro/prol/text prefixes - a progressive-prefix add-to-list artifact,
+% not any committed config).  ob-async serialized that alist verbatim into
+% the child and upstream do-load-languages aborted the whole block on the
+% first dead entry: the parent saw "Cannot open load file: ob-prolo" in
+% the async-when-done sentinel.  The live daemon also predated the
+% async-child-init fix (async-child-init nil), so the child ran with no
+% protection at all.
+babel_alist_pollution_incident('2026-12-08, literal (prolo . t) + prefix junk, session-local setq, daemon restart clears').
+babel_junk_entry_child_effect('upstream do-load-languages aborts on the first dead entry; every language after it starves in the child').
+ob_async_child_fix_v2('lisp/ob-async-child-init.el overrides org-babel-do-load-languages in children: set value, require each ob-<lang> independently, lwarn+skip dead entries; regression harness tests/ob-async-child-prolo-verify.el (real ob-async sh child + bare -Q child simulation)').
+babel_lowercase_c_entry_dead('committed config alist has (c . t): ob-c does not exist on a case-sensitive filesystem (only ob-C.el / org-babel-execute:C); the alist entry must be (C . t)').
+stale_session_hazard('doom daemons must be restarted to pick up config.el fixes; the live session kept async-child-init nil and a polluted alist while the committed fix was already on master').
+
 % OpenCode 2.4.1 AND 2.4.4 do not load hook plugins from the plugins
 % config array: plain absolute paths, file:/// URLs, and package.json
 % exports variants are all inert (verified via standalone canaries).
