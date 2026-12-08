@@ -1,8 +1,10 @@
 """Deterministic multi-monitor focus policy for Qtile.
 
 Qtile's X11 backend already focuses the clicked client and that client's
-physical screen.  This module keeps that explicit-click path authoritative by
-disabling hover-driven focus and cursor warping at config-load time.
+physical screen.  Hover-driven focus is ON (operator request 2026-12-08:
+focus should follow the pointer, not just clicks) while cursor warping
+and click-to-raise stay off so crossing a head boundary still never
+teleports focus or shuffles stacking order.  Applied at config-load time.
 """
 
 from __future__ import annotations
@@ -11,7 +13,7 @@ from functools import wraps
 from typing import Any, MutableMapping
 
 
-FOLLOW_MOUSE_FOCUS = False
+FOLLOW_MOUSE_FOCUS = True
 BRING_FRONT_CLICK = False
 CURSOR_WARP = False
 

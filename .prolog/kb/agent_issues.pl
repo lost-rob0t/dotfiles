@@ -88,10 +88,37 @@ agent_issue_root_cause(qtile_action_focus_delay_2026_12_08,
 agent_issue_resolution(qtile_action_focus_delay_2026_12_08,
     groupwise_bisect_dedup_in_window_rows).
 
-%% Rollout is pending: the live ~/.config/qtile symlinks to the main
-%% checkout, so the fix reaches the running WM only after the branch
-%% merges to master and qtile reloads. Live re-profile with py-spy is
-%% the acceptance gate for outcome=confirmed_fixed (see qtile-reload).
+%% LIVE ACCEPTANCE (2026-12-08 ~01:45 EST): merged to master, reloaded
+%% via IPC. py-spy 12s re-profile: _overlaps samples = 0 (was 97.8%);
+%% instantaneous main-process CPU 74% lifetime / busy-loop -> ~28%
+%% under a concurrent home-manager switch load. Remaining top frame is
+%% _window_rows itself (SQL fetch + linear pass) at ~42% of samples -
+%% a candidate follow-up (minute-aligned memo or SQL-side dedup) if
+%% the operator wants the CPU lower; not operator-visible lag today.
 agent_issue_outcome(qtile_action_focus_delay_2026_12_08,
-    fix_built_rollout_pending,
-    'root cause machine-confirmed 2026-12-08; live verification pending merge + reload').
+    confirmed_fixed_live,
+    'reload via IPC; _overlaps gone from profiles, main CPU ~28% incl. switch load; IPC healthy').
+
+%% ---- 2026-12-08 follow-up: hover focus does not engage ----
+%% Operator report after the dedup fix went live: "focus only follows
+%% where my mouse clicks, not hover focus". Machine check: this is NOT
+%% lag. qtile_focus_policy.py (operator commit 5cf57d97, 2026-09-07,
+%% "restore multi-monitor focus policy") deliberately sets
+%% FOLLOW_MOUSE_FOCUS = False and installs it over the telemetry seam
+%% on every config load. config.py's follow_mouse_focus = True is
+%% overridden at load time - the config file value never takes effect.
+agent_issue(hover_focus_disabled_2026_12_08, 2026_12_08, qtile,
+    signature(focus_follows_click_only_hover_ignored), open).
+agent_issue_evidence(hover_focus_disabled_2026_12_08,
+    [config_py_says_follow_mouse_focus_true,
+     focus_policy_module_overrides_to_false_at_load,
+     policy_survives_reload_via_telemetry_install_seam,
+     policy_committed_without_rationale_body(5cf57d97)]).
+agent_issue_root_cause(hover_focus_disabled_2026_12_08,
+    deliberate_click_only_focus_policy).
+agent_issue_resolution(hover_focus_disabled_2026_12_08,
+    enable_follow_mouse_focus_keep_no_warp_no_bring_front_click).
+agent_issue_outcome(hover_focus_disabled_2026_12_08,
+    confirmed_fixed_live,
+    'FOLLOW_MOUSE_FOCUS=True; pointer sweep left/mid/right heads focused Emacs/OC/Brave in order via IPC checks; override-redirect HUDs (Ask Zara) correctly never take WM focus - use real app windows for hover tests').
+
