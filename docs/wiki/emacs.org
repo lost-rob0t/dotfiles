@@ -49,6 +49,41 @@ The repository also contains reusable or experimental Emacs-related code outside
 
 Several of these areas contain their own Org literate sources.  Apply the same source-first/tangle-second rule described in [[file:literate-config.org][Literate configuration]].
 
+* AI todo stack (gptel tools)
+
+The AI todo system is one canonical module plus one editing module:
+
+| Source | Purpose |
+|--------+---------|
+| [[file:../../lisp/llm/ai-todo.el][lisp/llm/ai-todo.el]] | Canonical todo core: org-ql query/format pipeline, CRUD, clocking, and the =productivity= gptel tools. |
+| [[file:../../lisp/llm/todo-diff.el][lisp/llm/todo-diff.el]] | Transactional subtree editing tools (exact-match + unified diff, preview flags). |
+| [[file:../../lisp/llm/ai-gptel-tool.el][lisp/llm/ai-gptel-tool.el]] | Shared dedupe-safe =gptel-make-tool= registration used by every tool module. |
+
+The todo file is =ai/todo-file= (default =todo.org= under =org-directory=).
+`ai/init.el` registers the tools after =org-ql= loads; the autoload for
+=ai/todo-list-todos-with-context= points at feature =ai-todo=, and the
+time-boxer command is =ai/todo-boxer=.
+
+Model-facing tools: =write_todo=, =list_todos=, =todo_query= (one org-ql
+sexp string, exact-day form is =(ts :on today)=), =todo_today=,
+=clock_in_todo=, =clock_out_todo=, =update_todo_state=, =get_todo_context=,
+plus editing tools =todo_read=, =todo_edit=, =todo_multi_edit=,
+=todo_replace_subtree=, =todo_search_replace=, =apply_todo_patch= (all with
+=preview= support). Editing tools confirm before writing and return unified
+diffs.
+
+Interactive entry points: =ai/todo-quick-add=, =ai/todo-chat=,
+=ai/todo-process-with-ai=, =ai/todo-show-file=, =ai/todo-show-agenda=, and
+the =todo-agent= gptel preset.
+
+Checks: =scripts/check-llm-elisp= batch-loads the whole llm stack, proves
+tool registration is dedupe-safe under double loads, and runs the llm ERT
+suite (including =lisp/llm/ai-todo-test.el=).
+
+Agents drive the same todo system from outside Emacs through the global
+=emacs-eval= and =emacs-org-todo= skills; their gptel tool inventory is
+documented in the skills repository.
+
 * Normal edit cycle
 1. Edit =.doom.d/config.org= or =.doom.d/packages.org=.
 2. Tangle the changed Org file.

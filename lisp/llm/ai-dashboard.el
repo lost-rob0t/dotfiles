@@ -292,38 +292,27 @@
   (interactive)
   (unless (require 'gptel nil t)
     (user-error "gptel is unavailable"))
-  (dolist (name '("DashboardListCards" "DashboardUpsertCard" "DashboardRemoveCard"))
-    (when (fboundp 'gptel-get-tool)
-      (ignore-errors (setf (gptel-get-tool name) nil))))
-  (gptel-make-tool
-   :name "DashboardListCards"
-   :category "dashboard"
-   :description "List the effective typed cards on the Emacs startup dashboard."
-   :function #'ai/dashboard-list-cards)
-  (gptel-make-tool
-   :name "DashboardUpsertCard"
-   :category "dashboard"
-   :description
+  (require 'ai-gptel-tool)
+  (ai/gptel-register-tool
+   "DashboardListCards" #'ai/dashboard-list-cards "dashboard"
+   "List the effective typed cards on the Emacs startup dashboard.")
+  (ai/gptel-register-tool
+   "DashboardUpsertCard" #'ai/dashboard-upsert-card "dashboard"
    "Create or replace a startup card. Actions are restricted to chat, zara, agenda, ideas, project, or file."
-   :function #'ai/dashboard-upsert-card
-   :args
-   '((:name "id" :type string :description "Stable lowercase card id")
-     (:name "title" :type string :description "Short visible title")
-     (:name "body" :type string :description "Visible explanatory text")
-     (:name "action" :type string
-            :enum ["chat" "zara" "agenda" "ideas" "project" "file"]
-            :description "Reviewed action type")
-     (:name "argument" :type string :optional t
-            :description "Path used only by project/file cards"))
+   :args '((:name "id" :type string :description "Stable lowercase card id")
+           (:name "title" :type string :description "Short visible title")
+           (:name "body" :type string :description "Visible explanatory text")
+           (:name "action" :type string
+                  :enum ["chat" "zara" "agenda" "ideas" "project" "file"]
+                  :description "Reviewed action type")
+           (:name "argument" :type string :optional t
+                  :description "Path used only by project/file cards"))
    :confirm t)
-  (gptel-make-tool
-   :name "DashboardRemoveCard"
-   :category "dashboard"
-   :description "Remove a persistent dashboard card or override by id."
-   :function #'ai/dashboard-remove-card
+  (ai/gptel-register-tool
+   "DashboardRemoveCard" #'ai/dashboard-remove-card "dashboard"
+   "Remove a persistent dashboard card or override by id."
    :args '((:name "id" :type string :description "Card id to remove"))
-   :confirm t)
-  t)
+   :confirm t))
 
 (provide 'ai-dashboard)
 ;;; ai-dashboard.el ends here

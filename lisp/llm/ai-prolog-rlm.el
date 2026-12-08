@@ -2,6 +2,7 @@
 
 (require 'ai)
 (require 'ai-agent-core)
+(require 'ai-gptel-tool)
 (require 'cl-lib)
 (require 'gptel)
 (require 'json)
@@ -251,30 +252,38 @@ The trusted Prolog bridge applies its own hard upper bound as well."
       process)))
 
 (defun ai/prolog-rlm--start (callback request)
-  "Run REQUEST through the trusted SWI bridge and invoke CALLBACK."
-  (let ((swipl (executable-find "swipl"))
-        (key (ai/llm--api-key 'openrouter)))
-    (cond
-     ((not swipl)
-      (funcall callback
-               (ai/prolog-rlm--error-result
-                "configuration_error" "swipl is not on exec-path"))
-      nil)
-     ((not (file-readable-p ai/prolog-rlm--bridge-file))
-      (funcall callback
-               (ai/prolog-rlm--error-result
-                "configuration_error"
-                (format "Prolog RLM bridge is not readable: %s"
-                        ai/prolog-rlm--bridge-file)))
-      nil)
-     ((not (and (stringp key) (not (string-empty-p key))))
-      (funcall callback
-               (ai/prolog-rlm--error-result
-                "configuration_error"
-                "No OpenRouter credential is available to PrologRLM"))
-      nil)
-     (t
-      (ai/prolog-rlm--start-ready callback request swipl key)))))
+  "Run REQUEST through the trusted SWI bridge and invoke CALLBACK.
+Configuration failures call CALLBACK exactly once with an error result
+instead of signaling."
+  (condition-case err
+      (let ((swipl (executable-find "swipl")))
+        (cond
+         ((not swipl)
+          (funcall callback
+                   (ai/prolog-rlm--error-result
+                    "configuration_error" "swipl is not on exec-path"))
+          nil)
+         ((not (file-readable-p ai/prolog-rlm--bridge-file))
+          (funcall callback
+                   (ai/prolog-rlm--error-result
+                    "configuration_error"
+                    (format "Prolog RLM bridge is not readable: %s"
+                            ai/prolog-rlm--bridge-file)))
+          nil)
+         (t
+          (let ((key (ai/llm--api-key 'openrouter)))
+            (if (and (stringp key) (not (string-empty-p key)))
+                (ai/prolog-rlm--start-ready callback request swipl key)
+              (funcall callback
+                       (ai/prolog-rlm--error-result
+                        "configuration_error"
+                        "No OpenRouter credential is available to PrologRLM"))
+              nil)))))
+    (error
+     (funcall callback
+              (ai/prolog-rlm--error-result
+               "input_error" (error-message-string err)))
+     nil)))
 
 (defun ai/prolog-rlm-chat (callback query &optional path context)
   "Run QUERY through prolog-rlm over PATH or inline CONTEXT.
@@ -290,30 +299,23 @@ CALLBACK is supplied first by gptel because this is an asynchronous tool."
 
 (defun ai/prolog-rlm-register-gptel-tool ()
   "Register the asynchronous PrologRLM tool and add it to agent presets."
-  (when (fboundp 'gptel-get-tool)
-    (ignore-errors (setf (gptel-get-tool "PrologRLM") nil)))
-  (gptel-make-tool
-   :name "PrologRLM"
-   :function #'ai/prolog-rlm-chat
-   :category "reasoning"
-   :description
-   "Run a bounded Recursive Language Model in SWI-Prolog over a large local file or inline text. The RLM can inspect/search/slice/partition opaque context and make bounded OpenRouter subcalls without exposing the full context to the outer model."
-   :args '((:name "query"
-            :type string
-            :description "Question or task the Prolog RLM should solve")
-           (:name "path"
-            :type string
-            :optional t
-            :description "Local context file. Prefer this for large project files; do not Read it first")
-           (:name "context"
-            :type string
-            :optional t
-            :description "Inline context text; mutually exclusive with path"))
-   :async t
-   :include t)
-  (when (boundp 'ai/agent-tools)
-    (cl-pushnew "PrologRLM" ai/agent-tools :test #'equal))
-  "PrologRLM")
+  (car (ai/gptel-register-tool
+        "PrologRLM" #'ai/prolog-rlm-chat "reasoning"
+        "Run a bounded Recursive Language Model in SWI-Prolog over a large local file or inline text. The RLM can inspect/search/slice/partition opaque context and make bounded OpenRouter subcalls without exposing the full context to the outer model."
+        :args '((:name "query"
+                 :type string
+                 :description "Question or task the Prolog RLM should solve")
+                (:name "path"
+                 :type string
+                 :optional t
+                 :description "Local context file. Prefer this for large project files; do not Read it first")
+                (:name "context"
+                 :type string
+                 :optional t
+                 :description "Inline context text; mutually exclusive with path"))
+        :async t
+        :include t
+        :tools 'ai/agent-tools)))
 
 (provide 'ai-prolog-rlm)
 ;;; ai-prolog-rlm.el ends here
