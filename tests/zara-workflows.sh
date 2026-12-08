@@ -85,4 +85,16 @@ grep -Fq 'git -C "$DOTFILES" pull --ff-only' "$updater" || fail "system update d
 grep -Fq 'home-manager switch --flake' "$updater" || fail "system update does not apply Home Manager"
 ! grep -Eqi '(sudo -S|NOPASSWD|password=|echo .+\| *sudo)' "$updater" || fail "system update contains forbidden password/sudo bypass"
 
+adb_deploy="$repo_root/nix/home-manager/files/zarathushtra/bin/zara-adb-deploy"
+[[ -f "$adb_deploy" ]] || fail "missing Forgejo-master Android auto-deploy script"
+grep -Fq 'git.starintel.actor' "$adb_deploy" || fail "deploy script must fetch from the Forgejo instance"
+! grep -Fq 'github.com' "$adb_deploy" || fail "deploy script must never touch the GitHub mirror"
+grep -Fq 'install -r' "$adb_deploy" || fail "deploy script must preserve phone data on reinstall"
+grep -Fq 'pm path' "$adb_deploy" || fail "deploy script must verify the installed package"
+grep -Fq 'ZARA_ANDROID_DEBUG_KEYSTORE' "$adb_deploy" || fail "deploy script must sign with the update-compatible keystore"
+grep -Fq 'systemd.user.services.zara-adb-deploy' "$workflow_module" || fail "workflow module does not wire the deploy service"
+grep -Fq 'systemd.user.timers.zara-adb-deploy' "$workflow_module" || fail "workflow module does not wire the deploy timer"
+grep -Fq 'TimeoutStartSec' "$workflow_module" || fail "deploy service must raise the oneshot timeout for cold builds"
+grep -Fq 'adbDeploy.enable = true;' "$desktop" || fail "desktop profile does not enable Forgejo-master auto-deploy"
+
 printf 'zara-workflows: ok\n'
