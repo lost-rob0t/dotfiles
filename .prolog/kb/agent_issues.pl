@@ -26,7 +26,7 @@
 %% there the cursor was GONE; here the pointer moves but actions and
 %% focus changes lag behind input.
 agent_issue(qtile_action_focus_delay_2026_12_08, 2026_12_08, qtile,
-    signature(delayed_actions_pointer_and_focus_stall), open).
+    signature(delayed_actions_pointer_and_focus_stall), resolved).
 
 %% First evidence sweep (qtile-debug skill, 2026-12-08 ~01:00 EST):
 %% config compiles clean; qtile check passes (mypy/stubtest absent,
@@ -99,6 +99,21 @@ agent_issue_outcome(qtile_action_focus_delay_2026_12_08,
     confirmed_fixed_live,
     'reload via IPC; _overlaps gone from profiles, main CPU ~28% incl. switch load; IPC healthy').
 
+%% ---- 2026-12-08 observation: zara-pair races zara-server on HM switch ----
+%% During the home-manager switch (01:39) zara-pair restarted before
+%% zara-server's control socket existed and failed once:
+%% "zara-server live security admin is not running at
+%% /run/user/1000/zarathushtra/zara-control.sock". A manual restart
+%% healed it (active). Recurs on every switch unless the unit gains
+%% ordering (After=/Requires=zara-server.service) or retry. Unfixed -
+%% recorded so the next HM-switch failure is recognized, not re-diagnosed.
+agent_issue(zara_pair_switch_race_2026_12_08, 2026_12_08, home_manager,
+    signature(zara_pair_fails_when_switch_restarts_units), open).
+agent_issue_evidence(zara_pair_switch_race_2026_12_08,
+    [switch_stopped_then_started_zara_pair_before_zara_server_socket,
+     manual_restart_healed(active),
+     failure_mode_socket_absent_at_exec_start]).
+
 %% ---- 2026-12-08 follow-up: hover focus does not engage ----
 %% Operator report after the dedup fix went live: "focus only follows
 %% where my mouse clicks, not hover focus". Machine check: this is NOT
@@ -108,7 +123,7 @@ agent_issue_outcome(qtile_action_focus_delay_2026_12_08,
 %% on every config load. config.py's follow_mouse_focus = True is
 %% overridden at load time - the config file value never takes effect.
 agent_issue(hover_focus_disabled_2026_12_08, 2026_12_08, qtile,
-    signature(focus_follows_click_only_hover_ignored), open).
+    signature(focus_follows_click_only_hover_ignored), resolved).
 agent_issue_evidence(hover_focus_disabled_2026_12_08,
     [config_py_says_follow_mouse_focus_true,
      focus_policy_module_overrides_to_false_at_load,
