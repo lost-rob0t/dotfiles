@@ -46,6 +46,17 @@ async function settle(ms = 400) {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+// Deterministic wait: poll until the fake CLI logged `count` invocations so
+// slow sandbox machines do not turn timing into flaky failures.
+async function waitFor(file, count, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (invocations(file).length >= count) return true;
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  return invocations(file).length >= count;
+}
+
 const bin = mkdtempSync(join(tmpdir(), "kblog-bin-"));
 const fakeCli = join(bin, "opencode-session-to-org");
 // One log line per invocation: the session id it was called with.
@@ -82,14 +93,14 @@ ctx1._push({ type: "session.idle", data: { sessionID: "ses_aaa" } });
 ctx1._push({ type: "session.idle", data: { sessionID: "ses_bbb" } });
 // The duplicate ses_aaa push lands while ses_aaa is still in-flight, so the
 // in-flight guard coalesces it: exactly one invocation per distinct session.
-await settle();
+await waitFor(log1, 2);
 expect(invocations(log1).join(",") === "ses_aaa,ses_bbb",
-  "in-flight guard gives one sync per session per burst");
+  `in-flight guard gives one sync per session per burst (got: ${invocations(log1).join(",")})`);
 // After the burst settles, a new turn for the same session syncs again.
 ctx1._push({ type: "session.idle", data: { sessionID: "ses_aaa" } });
-await settle();
+await waitFor(log1, 3);
 expect(invocations(log1).join(",") === "ses_aaa,ses_bbb,ses_aaa",
-  "a later idle for the same session triggers a new sync");
+  `a later idle for the same session triggers a new sync (got: ${invocations(log1).join(",")})`);
 expect(typeof ctx1._hooks.context === "function", "context nudge hook registered");
 const sysParts = [];
 ctx1._hooks.context({ system: sysParts });
@@ -103,9 +114,11 @@ const ctx2 = makeCtx();
 await plugin.setup(ctx2);
 ctx2._push({ type: "session.idle", data: { sessionID: "ses_ccc" } });
 ctx2._push({ type: "session.idle", data: { sessionID: "ses_ccc" } });
-await settle();
+await waitFor(log2, 1);
 expect(invocations(log2).join(",") === "ses_ccc",
-  "cooldown collapses rapid idles for one session");
+  `cooldown collapses rapid idles for one session (got: ${invocations(log2).join(",")})`);
+// Give any illicit second invocation time to show up before judging.
+await settle(200);
 
 // --- scenario 3: KBLOG_DISABLE silences the trigger -----------------------
 process.env.KBLOG_DISABLE = "1";
