@@ -37,6 +37,8 @@ depends(kblog, kbRoam_enable, 'opencode-session-to-org CLI comes from kb-roam.ni
 % emacsclient --eval form, never through a discarded (progn ... t).
 failure_mode(emacsclient_env_forwarding,
     'client env vars are invisible server-side; getenv-based forms read the daemon env and silently target the real workspace or fail with missing-var errors').
+failure_mode(daemon_env_residue,
+    'each form run setenvs KB_ROAM_* in the SHARED daemon and the value persists; forms clear KB_ROAM_ROOT/PUBLISH_ROOT/MANIFEST before forwarding, and tests reset the daemon env on exit, otherwise the next caller silently targets the previous run tmp root (seen 2026-12-07: session synced into a leftover test root)').
 failure_mode(emacsclient_result_capture,
     '(progn (load-file form) t) discards the form value; only a variable read in the outer --eval form returns data to the caller').
 

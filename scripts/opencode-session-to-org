@@ -96,6 +96,12 @@ tmp_form=$(mktemp "${TMPDIR:-/tmp}/kb-session-form-XXXXXX.el")
 {
   # emacsclient does not forward the client environment to the server, so
   # every KB_ROAM_* variable must be re-set server-side (see kb-ingest).
+  # The daemon keeps KB_ROAM_* values from previous form runs; clear them
+  # first so only this caller's env decides (elisp falls back to the
+  # canonical root when the caller has no opinion).
+  printf '(setenv "KB_ROAM_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_PUBLISH_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_MANIFEST" nil)\n'
   while IFS='=' read -r name value; do
     case "$name" in
       KB_ROAM_*) printf '(setenv %s %s)\n' "$(lisp_str "$name")" "$(lisp_str "$value")" ;;

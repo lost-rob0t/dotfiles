@@ -27,6 +27,12 @@ lisp_str() {
 
 tmp_form=$(mktemp "${TMPDIR:-/tmp}/roam-censor-form-XXXXXX.el")
 {
+  # The daemon keeps KB_ROAM_* values from previous form runs; clear them
+  # first so only this caller's env decides (elisp falls back to the
+  # canonical root when the caller has no opinion).
+  printf '(setenv "KB_ROAM_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_PUBLISH_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_MANIFEST" nil)\n'
   while IFS='=' read -r name value; do
     case "$name" in
       KB_ROAM_*) printf '(setenv %s %s)\n' "$(lisp_str "$name")" "$(lisp_str "$value")" ;;

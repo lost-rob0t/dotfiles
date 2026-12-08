@@ -13,6 +13,17 @@ ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 TMP=$(mktemp -d)
 trap 'rm -rf -- "$TMP"' EXIT
 
+# The audited writer runs inside the shared Emacs daemon and forms setenv
+# KB_ROAM_* server-side; reset the daemon env so tests leave no residue.
+reset_emacs_env() {
+  if emacsclient --eval t >/dev/null 2>&1; then
+    emacsclient --eval '(progn (setenv "KB_ROAM_ROOT" nil)
+(setenv "KB_ROAM_PUBLISH_ROOT" nil)
+(setenv "KB_ROAM_MANIFEST" nil) t)' >/dev/null 2>&1 || true
+  fi
+}
+trap 'reset_emacs_env; rm -rf -- "$TMP"' EXIT
+
 export HOME="$TMP/home"
 export XDG_CACHE_HOME="$TMP/cache"
 export KB_ROAM_ROOT="$TMP/notes"
