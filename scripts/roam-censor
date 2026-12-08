@@ -16,11 +16,36 @@ manifest=$(mktemp "$cache/manifest.XXXXXX.json")
 trap 'rm -f -- "$manifest"' EXIT
 
 export KB_ROAM_MANIFEST="$manifest"
-form='(progn (load-file (getenv "KB_ROAM_ELISP")) (kb-roam-cli-manifest))'
+
+# emacsclient does not forward the client environment to the server, so the
+# KB_ROAM_* variables must be set server-side via a form file (see kb-ingest).
+lisp_str() {
+  local s=${1//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '"%s"' "$s"
+}
+
+tmp_form=$(mktemp "${TMPDIR:-/tmp}/roam-censor-form-XXXXXX.el")
+{
+  # The daemon keeps KB_ROAM_* values from previous form runs; clear them
+  # first so only this caller's env decides (elisp falls back to the
+  # canonical root when the caller has no opinion).
+  printf '(setenv "KB_ROAM_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_PUBLISH_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_MANIFEST" nil)\n'
+  while IFS='=' read -r name value; do
+    case "$name" in
+      KB_ROAM_*) printf '(setenv %s %s)\n' "$(lisp_str "$name")" "$(lisp_str "$value")" ;;
+    esac
+  done < <(env | sort)
+  printf '(load-file %s)\n' "$(lisp_str "$KB_ROAM_ELISP")"
+  printf '(kb-roam-cli-manifest)\n'
+} >"$tmp_form"
+
 if emacsclient --eval t >/dev/null 2>&1; then
-  emacsclient --eval "$form" >/dev/null
+  emacsclient --eval "(progn (load-file $(lisp_str "$tmp_form")) t)" >/dev/null
 else
-  emacs -Q --batch --eval "$form" >/dev/null
+  emacs -Q --batch --load "$tmp_form" >/dev/null
 fi
 
 exec swipl -q -s "$KB_ROAM_CENSOR_PL" -- "$mode" "$manifest" "$cache/roam-mega-kb.pl"

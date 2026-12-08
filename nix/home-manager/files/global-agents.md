@@ -96,6 +96,12 @@ Path map for agents working on the user's notes graph:
 - Shared agent memory: `$GPT_TODOS_NOTES_DIR/memory/shared/` (mirrored to
   `notes/memory/shared/`).
 - Durable research artifacts: `llm/research/` under the workspace root.
+- Session logs: `ai/sessions/YYYY/MM/<stamp>-<session-id>.org`. The kblog
+  OpenCode plugin serializes every OpenCode session there at each end of
+  turn through `opencode-session-to-org` (audited writer, private by
+  default, updated in place per session). Search these before redoing
+  past work; never hand-edit them — regenerate with
+  `opencode-session-to-org <session-id>` (`--sanitize` for redacted).
 - Sync command: `gpt-todos-sync` (also the `gpt-todos-sync.timer` systemd user
   timer, every 5 minutes). Run it after non-Emacs writes before claiming the
   graph is published.

@@ -32,6 +32,8 @@
 
   opencodeSecurity.enable = true;
 
+  opencodeKblog.enable = true;
+
   hackmode.enable = true;
 
   zara = {

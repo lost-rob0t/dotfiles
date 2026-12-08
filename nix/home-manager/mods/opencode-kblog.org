@@ -1,0 +1,51 @@
+#+TITLE: OpenCode Session KB Serialization Module
+#+PROPERTY: header-args:nix :tangle opencode-kblog.nix :mkdirp yes
+
+* Architecture
+
+Every OpenCode session must leave a durable trace in the gpt-todos
+Org-roam workspace: the "LLM KB" problem — session knowledge used to be
+serialized only when a model happened to remember =opencode-session-to-org=
+(it sparingly did).  This module registers the =kblog= hook plugin, which
+deterministically triggers the audited serialization path at each end of
+turn:
+
+1. the =kblog= plugin
+   (=../../../opencode/plugins/kblog/index.ts=) subscribes to the
+   =session.idle= event and runs =opencode-session-to-org <sessionID>=
+   once per burst (in-flight guard plus a 20 s per-session cooldown);
+2. =opencode-session-to-org= exports the session (raw transcript by
+   default, =--sanitize= for redacted) and calls
+   =kb-roam-cli-session-sync= in =lisp/wiki/kb-roam.el=;
+3. =kb-roam-write-document= is the only writer: one deterministic Org
+   document per session at =ai/sessions/YYYY/MM/<stamp>-<session-id>.org=
+   under =$KB_ROAM_ROOT=, updated in place with stable =:ID:= and
+   =AI_TAG=, private by default, publication gated by roam-censor.
+
+The plugin also injects a short end-of-turn knowledge policy into every
+agent-loop model call (the =context= hook), nudging the model to keep
+curated knowledge in the project's =.prolog/kb= and the shared Org graph
+while the transcript copy stays deterministic.  Set =KBLOG_DISABLE= to
+silence syncing, =KBLOG_COOLDOWN_MS= to tune the cooldown.
+
+The plugin and the CLI must never break a session: failures are logged
+to the server log and dropped.
+
+* Module
+#+begin_src nix
+  {
+    config,
+    lib,
+    ...
+  }:
+  let
+    cfg = config.opencodeKblog;
+  in
+  {
+    options.opencodeKblog.enable = lib.mkEnableOption "end-of-turn session KB serialization (kblog hook plugin)";
+
+    config = lib.mkIf (cfg.enable && config.opencode.enable && config.kbRoam.enable) {
+      opencode.hookPlugins.kblog = ../../../opencode/plugins/kblog/index.ts;
+    };
+  }
+#+end_src

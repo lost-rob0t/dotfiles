@@ -1,7 +1,38 @@
 #!/usr/bin/env bash
+# opencode-session-to-org — serialize one OpenCode session into the audited
+# Org-roam workspace through kb-roam-cli-session-sync (kb-roam.el).
+#
+# The document lives at a deterministic per-session path
+# (ai/sessions/YYYY/MM/<YYYYMMDD>-<session-id>.org) and is updated in place at
+# every end-of-turn; the Org ID and AI tag are preserved across updates.
+# The raw transcript is the default because the KB is only useful with the
+# actual content; the file stays private by default and publication still
+# goes through the roam-censor gate.  Pass --sanitize for a redacted export.
+#
+# usage: opencode-session-to-org [SESSION_ID] [--sanitize]
 set -Eeuo pipefail
 
-session_id="${1:-}"
+usage() {
+  cat <<'EOF'
+usage: opencode-session-to-org [SESSION_ID] [--sanitize]
+       With no SESSION_ID the most recent session is used.
+       --sanitize exports redacted text and tool inputs.
+EOF
+}
+
+session_id=
+sanitize=false
+
+while (($#)); do
+  case "$1" in
+    --sanitize) sanitize=true; shift ;;
+    --raw) sanitize=false; shift ;;
+    -h|--help) usage; exit 0 ;;
+    -*) printf 'opencode-session-to-org: unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+    *) session_id=$1; shift ;;
+  esac
+done
+
 : "${KB_ROAM_ELISP:=$HOME/.config/kb-roam/kb-roam.el}"
 
 command -v opencode >/dev/null || { printf 'opencode-session-to-org: opencode not found\n' >&2; exit 3; }
@@ -21,15 +52,35 @@ fi
 tmp=$(mktemp)
 trap 'rm -f -- "$tmp"' EXIT
 
-if opencode session export "$session_id" --sanitize >"$tmp" 2>/dev/null; then
+if $sanitize; then
+  export_args=(--sanitize)
+else
+  export_args=()
+fi
+
+if opencode session export "$session_id" "${export_args[@]}" >"$tmp" 2>/dev/null; then
   :
-elif opencode export "$session_id" --sanitize >"$tmp"; then
+elif [[ ${#export_args[@]} -gt 0 ]] && opencode session export "$session_id" >"$tmp" 2>/dev/null; then
+  printf 'opencode-session-to-org: sanitized export unsupported; falling back to raw\n' >&2
+elif opencode export "$session_id" "${export_args[@]}" >"$tmp"; then
   :
 else
-  printf 'opencode-session-to-org: sanitized export failed for %s\n' "$session_id" >&2
+  printf 'opencode-session-to-org: export failed for %s\n' "$session_id" >&2
   exit 5
 fi
 
+# Sessions without a single user turn (auxiliary/title-only) have nothing to
+# serialize; skip quietly so per-turn triggers stay silent on them.
+if ! jq -e '[.messages[]? | select(.type == "user")] | length > 0' "$tmp" >/dev/null 2>&1; then
+  printf 'opencode-session-to-org: %s has no user turns; nothing to serialize\n' "$session_id"
+  exit 0
+fi
+
+if $sanitize; then
+  export KB_ROAM_SESSION_SOURCE="opencode-session:$session_id (sanitized export)"
+else
+  export KB_ROAM_SESSION_SOURCE="opencode-session:$session_id"
+fi
 export KB_ROAM_SESSION_ID="$session_id"
 export KB_ROAM_SESSION_JSON="$tmp"
 
@@ -43,6 +94,14 @@ lisp_str() {
 
 tmp_form=$(mktemp "${TMPDIR:-/tmp}/kb-session-form-XXXXXX.el")
 {
+  # emacsclient does not forward the client environment to the server, so
+  # every KB_ROAM_* variable must be re-set server-side (see kb-ingest).
+  # The daemon keeps KB_ROAM_* values from previous form runs; clear them
+  # first so only this caller's env decides (elisp falls back to the
+  # canonical root when the caller has no opinion).
+  printf '(setenv "KB_ROAM_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_PUBLISH_ROOT" nil)\n'
+  printf '(setenv "KB_ROAM_MANIFEST" nil)\n'
   while IFS='=' read -r name value; do
     case "$name" in
       KB_ROAM_*) printf '(setenv %s %s)\n' "$(lisp_str "$name")" "$(lisp_str "$value")" ;;
@@ -50,13 +109,19 @@ tmp_form=$(mktemp "${TMPDIR:-/tmp}/kb-session-form-XXXXXX.el")
   done < <(env | sort)
   printf '(setenv "KB_ROAM_SESSION_ID" %s)\n' "$(lisp_str "$session_id")"
   printf '(setenv "KB_ROAM_SESSION_JSON" %s)\n' "$(lisp_str "$tmp")"
+  printf '(setenv "KB_ROAM_SESSION_SOURCE" %s)\n' \
+    "$(lisp_str "${KB_ROAM_SESSION_SOURCE}")"
   printf '(load-file %s)\n' "$(lisp_str "$KB_ROAM_ELISP")"
-  printf '(princ (kb-roam-cli-session-export))\n'
+  # emacsclient mode reads the result back through this variable; batch mode
+  # princs it directly (see the invocation branches below).
+  printf '(setq kb-roam-result (kb-roam-cli-session-sync))\n'
 } >"$tmp_form"
 
 if emacsclient --eval t >/dev/null 2>&1; then
-  emacsclient --eval "(progn (load-file $(lisp_str "$tmp_form")) t)" \
+  emacsclient --eval \
+    "(progn (load-file $(lisp_str "$tmp_form")) kb-roam-result)" \
     | sed -e 's/^"//' -e 's/"$//' -e 's/\\n/\n/g'
 else
+  printf '(princ kb-roam-result)\n' >>"$tmp_form"
   emacs -Q --batch --load "$tmp_form"
 fi

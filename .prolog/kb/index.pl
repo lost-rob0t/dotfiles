@@ -48,3 +48,4 @@
 :- consult("chatgpt_desktop").
 :- consult("osint_ops").
 :- consult("llm_tools").
+:- consult("opencode_kblog").
