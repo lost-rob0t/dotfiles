@@ -32,6 +32,8 @@
 
   opencodeSecurity.enable = true;
 
+  opencodeAgentEnforcement.enable = true;
+
   hackmode.enable = true;
 
   zara = {

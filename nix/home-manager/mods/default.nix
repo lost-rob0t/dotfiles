@@ -13,6 +13,7 @@
     ./outrun-theme.nix
     ./opencode.nix
     ./opencode-security.nix
+    ./opencode-agent-enforcement.nix
     ./opencode-tmux.nix
     ./opencode-ses.nix
     ./codex.nix

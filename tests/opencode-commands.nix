@@ -74,6 +74,11 @@ let
     opencodeSecurity.enable = true;
   };
 
+  agentEnforcementFixture = mkHome {
+    imports = [ ../nix/home-manager/mods/opencode-agent-enforcement.nix ];
+    opencodeAgentEnforcement.enable = true;
+  };
+
 
   commandPath = "opencode/commands/simple.md";
   commandText = fixture.config.xdg.configFile.${commandPath}.text;
@@ -201,6 +206,17 @@ assert
 assert
   securityFixture.config.programs.opencode.settings.policies
   == securityFixture.config.opencode.denyPolicies;
+# The agent-enforcement module contributes the agentworktree hook plugin
+# through the same generic hook-loading option.
+assert
+  agentEnforcementFixture.config.xdg.configFile."opencode/plugins/agentworktree/index.ts".source
+  == ../opencode/plugins/agentworktree/index.ts;
+assert
+  agentEnforcementFixture.config.opencode.hookPlugins
+  == { agentworktree = ../opencode/plugins/agentworktree/index.ts; };
+assert
+  agentEnforcementFixture.config.programs.opencode.settings.plugins
+  == [ "/home/command-test/.config/opencode/plugins/agentworktree" ];
 assert builtins.length (builtins.attrNames defaults) == 78;
 assert lib.all (name: builtins.hasAttr name defaults) expectedCommands;
 assert lib.all (name: lib.hasInfix "for `/${name}`" defaults.${name}.template) expectedCommands;

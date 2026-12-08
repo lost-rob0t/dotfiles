@@ -1,0 +1,71 @@
+#+TITLE: OpenCode Agent Worktree Enforcement Module
+#+PROPERTY: header-args:nix :tangle opencode-agent-enforcement.nix :mkdirp yes
+
+* Architecture
+
+This module registers the =agentworktree= hook plugin
+(=../../../opencode/plugins/agentworktree/index.ts=), which strictly
+enforces the operator's agent + git-worktree workflow: no session may
+mutate a repository's primary checkout directly; file work is delegated
+to subagents running inside git worktrees created by the git-worktrees
+skill under =~/git/worktrees= (or =$GIT_WORKTREE_ROOT=).
+
+The invariant the plugin enforces: **a mutation whose resolved target
+lands inside the session repository's primary worktree (entry zero of
+=git worktree list=) is denied**, for top-level sessions and subagents
+alike. Linked worktrees are always free.
+
+Three gates:
+
+1. *File tools* (=edit=, =write=, =patch=, …): denied by resolved target
+   path, including absolute paths into the primary checkout typed from a
+   worktree session.
+2. *Shell commands*: denied by command word — only actual file-mutating
+   utilities count (=rm=, =mv=, =cp=, =tee=, =sed -i=, =find -delete=,
+   =dd of==, =git apply/restore/rm/clean -f=, file redirects). =cd=
+   inside a command is tracked so =cd <worktree> && <mutate>= stays
+   legal, =git -C <worktree>= resolves targets against the flag, and git
+   plumbing (merge, pull, commit, checkout branch) stays legal because
+   landing merged work is how worktree branches ship. Non-file verbs
+   such as =tea labels delete= never trip it (rmguard's 2026-11-16
+   lesson).
+3. *Delegation* (=task= / =subagent=): a top-level session inside the
+   primary checkout must pin a worktree path under the worktree root in
+   the child prompt. Read-only agents (=explore=, =kb-audit=,
+   =kb-ingest=) are exempt: research does not need a worktree.
+
+Known limits (documented, not hidden): mutations through interpreters
+(=python3 -c 'open(...)'=, compilers writing build artifacts,
+=pip install -e .=) are not statically classifiable and are covered by
+workflow discipline plus the delegation gate rather than this hook.
+
+Layering (keep the siblings in sync):
+
+1. [[file:opencode-security.org][opencode-security.org]] rmguard —
+   destructive-command backstop;
+2. this plugin — primary checkout is agent-read-only;
+3. the git-worktrees skill — the sanctioned worktree workflow whose
+   script the refusal messages teach.
+
+The classifier harness =tests/agentworktree-classifier.mjs= drives the
+hook against a real throwaway repo + linked worktree (flake check
+=agentworktreeClassifierCheck=).
+
+* Module
+#+begin_src nix
+  {
+    config,
+    lib,
+    ...
+  }:
+  let
+    cfg = config.opencodeAgentEnforcement;
+  in
+  {
+    options.opencodeAgentEnforcement.enable = lib.mkEnableOption "agent + git-worktree enforcement for OpenCode (agentworktree plugin)";
+
+    config = lib.mkIf cfg.enable {
+      opencode.hookPlugins.agentworktree = ../../../opencode/plugins/agentworktree/index.ts;
+    };
+  }
+#+end_src

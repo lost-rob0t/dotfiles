@@ -21,6 +21,7 @@
 :- consult("cluster_ops_infra").
 :- consult("opencode_commands").
 :- consult("opencode_providers").
+:- consult("opencode_plugins").
 :- consult("agentprolog").
 :- consult("opencode_worker").
 :- consult("emacs_entrypoint").

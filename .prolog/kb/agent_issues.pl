@@ -128,7 +128,7 @@ agent_issue_evidence(hover_focus_disabled_2026_12_08,
     [config_py_says_follow_mouse_focus_true,
      focus_policy_module_overrides_to_false_at_load,
      policy_survives_reload_via_telemetry_install_seam,
-     policy_committed_without_rationale_body(5cf57d97)]).
+     policy_committed_without_rationale_body('5cf57d97')]).
 agent_issue_root_cause(hover_focus_disabled_2026_12_08,
     deliberate_click_only_focus_policy).
 agent_issue_resolution(hover_focus_disabled_2026_12_08,

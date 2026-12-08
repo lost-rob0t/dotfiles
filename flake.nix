@@ -472,6 +472,21 @@
           node harness.mjs
           touch "$out"
         '';
+
+      agentworktreeClassifierCheck = pkgs.runCommand "agentworktree-classifier-check"
+        {
+          # git is a build input because the harness classifies against a
+          # real throwaway repo with a linked worktree, not a mocked git.
+          nativeBuildInputs = [ pkgs.nodejs pkgs.git ];
+          plugin = ./opencode/plugins/agentworktree/index.ts;
+          harness = ./tests/agentworktree-classifier.mjs;
+        }
+        ''
+          cp "$plugin" plugin.mjs
+          cp "$harness" harness.mjs
+          node harness.mjs
+          touch "$out"
+        '';
     in
     {
       nixosConfigurations = {
@@ -534,6 +549,7 @@
         codex-config-patch = codexConfigPatchCheck;
         opencode-commands = opencodeCommandsCheck;
         rmguard-classifier = rmguardClassifierCheck;
+        agentworktree-classifier = agentworktreeClassifierCheck;
         opencode-prolog = import ./tests/opencode-prolog.nix {
           inherit home-manager lib pkgs;
           inputs = { inherit skills; };
