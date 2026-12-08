@@ -7,10 +7,11 @@ import math
 import os
 import sqlite3
 import time
+from bisect import bisect_right
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 TIMEFRAMES: tuple[tuple[str, int], ...] = (
     ("1m", 60),
@@ -144,10 +145,6 @@ def _aligned_end(now: datetime | int | float | None = None) -> int:
     return stamp - stamp % 60
 
 
-def _overlaps(start: int, end: int, accepted: Iterable[tuple[int, int]]) -> bool:
-    return any(start < other_end and end > other_start for other_start, other_end in accepted)
-
-
 def _window_rows(
     label: str,
     *,
@@ -171,15 +168,70 @@ def _window_rows(
 
     # Coarser complete provider buckets win where granularities overlap. This
     # prevents a later hourly backfill from double-counting live minute rows.
-    accepted_intervals: list[tuple[int, int]] = []
+    #
+    # The scan below accepts the same rows as a pairwise "check every earlier
+    # accepted interval" pass would, without its O(n^2) cost: rows arrive
+    # coarsest-first and, within one bucket_seconds group, start-ascending.
+    # So a same-size row only conflicts with the running max end of its group,
+    # and finer groups bisect against the merged, disjoint interval set of
+    # everything coarser (openrouter_history incident 2026-12-08: a year of
+    # minute buckets made the pairwise genexpr eat ~98% of the WM main loop).
     accepted_rows: list[sqlite3.Row] = []
+    group_seconds: int | None = None
+    group_max_end = 0
+    group_starts: list[int] = []
+    group_ends: list[int] = []
+    coarse_starts: list[int] = []
+    coarse_ends: list[int] = []
+    n_coarse = 0
+
+    def promote_group() -> None:
+        nonlocal coarse_starts, coarse_ends, n_coarse, group_starts, group_ends
+        if not group_starts:
+            return
+        if not coarse_starts:
+            coarse_starts, coarse_ends = group_starts, group_ends
+        else:
+            merged_starts: list[int] = []
+            merged_ends: list[int] = []
+            i = j = 0
+            while i < n_coarse and j < len(group_starts):
+                if coarse_starts[i] <= group_starts[j]:
+                    merged_starts.append(coarse_starts[i])
+                    merged_ends.append(coarse_ends[i])
+                    i += 1
+                else:
+                    merged_starts.append(group_starts[j])
+                    merged_ends.append(group_ends[j])
+                    j += 1
+            merged_starts.extend(coarse_starts[i:])
+            merged_ends.extend(coarse_ends[i:])
+            merged_starts.extend(group_starts[j:])
+            merged_ends.extend(group_ends[j:])
+            coarse_starts, coarse_ends = merged_starts, merged_ends
+        n_coarse = len(coarse_starts)
+        group_starts = []
+        group_ends = []
+
     for row in rows:
         row_start = int(row["bucket_start"])
-        row_end = row_start + int(row["bucket_seconds"])
-        if _overlaps(row_start, row_end, accepted_intervals):
+        seconds = int(row["bucket_seconds"])
+        row_end = row_start + seconds
+        if seconds != group_seconds:
+            promote_group()
+            group_seconds = seconds
+            group_max_end = 0
+        if row_start < group_max_end:
             continue
-        accepted_intervals.append((row_start, row_end))
+        i = bisect_right(coarse_starts, row_start) - 1
+        if i >= 0 and coarse_ends[i] > row_start:
+            continue
+        if i + 1 < n_coarse and coarse_starts[i + 1] < row_end:
+            continue
         accepted_rows.append(row)
+        group_starts.append(row_start)
+        group_ends.append(row_end)
+        group_max_end = row_end
     accepted_rows.sort(key=lambda row: int(row["bucket_start"]))
     return start, end, accepted_rows
 

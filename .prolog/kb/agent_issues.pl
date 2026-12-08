@@ -65,3 +65,33 @@ agent_issue_hypothesis(qtile_action_focus_delay_2026_12_08,
 %% to name the spinning frame before touching any config.
 agent_issue_hypothesis(qtile_action_focus_delay_2026_12_08,
     blocking_widget_poll_or_hook, probing).
+
+%% CONFIRMED ROOT CAUSE (2026-12-08 01:25 EST, py-spy 20s raw record at
+%% 100 Hz under pkexec, 2026 samples): 97.8% of samples inside
+%% _overlaps (openrouter_history.py:148) via query_series ->
+%% _window_rows, fed by OpenRouterIOGraph._update's worker threads.
+%% The coarsest-first dedup was pairwise: with 127348 minute buckets
+%% in the 1y window one query did ~8e9 genexpr iterations. Workers run
+%% off-loop but hold the GIL in pure-Python loops, starving the event
+%% loop that must dispatch keys, focus and pointer actions. POLL_SECONDS
+%% is 1 and _rotate_graph_range cycles all nine TIMEFRAMES.
+agent_issue_root_cause(qtile_action_focus_delay_2026_12_08,
+    openrouter_history_window_dedup_quadratic_scan).
+
+%% RESOLUTION (worktree feat/symbolic-design-mcp-global): _window_rows
+%% now processes granularity groups with a running max-end check inside
+%% a group and bisect against the merged disjoint interval set of all
+%% coarser groups - same accept set as the pairwise scan (verified by a
+%% randomized oracle test), O(n log k). Real-DB-copy timings after the
+%% fix: 1d 5 ms, 1mo 131 ms, 1y 267 ms. Full .config/qtile/tests suite
+%% 270/270 green; py_compile + qtile check clean.
+agent_issue_resolution(qtile_action_focus_delay_2026_12_08,
+    groupwise_bisect_dedup_in_window_rows).
+
+%% Rollout is pending: the live ~/.config/qtile symlinks to the main
+%% checkout, so the fix reaches the running WM only after the branch
+%% merges to master and qtile reloads. Live re-profile with py-spy is
+%% the acceptance gate for outcome=confirmed_fixed (see qtile-reload).
+agent_issue_outcome(qtile_action_focus_delay_2026_12_08,
+    fix_built_rollout_pending,
+    'root cause machine-confirmed 2026-12-08; live verification pending merge + reload').
