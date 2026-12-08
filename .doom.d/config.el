@@ -289,7 +289,17 @@ The optional argument NEW-WINDOW is not used."
 (after! org
   (org-babel-do-load-languages
    'org-babel-load-languages
-   '((emacs-lisp . t) (org . t) (nim . t) (python . t)  (lisp . t) (prolog . t) (http . t) (graphql . t) (ffuf . t) (makefile . t) (c . t))))
+   '((emacs-lisp . t) (org . t) (nim . t) (python . t)  (lisp . t) (prolog . t) (http . t) (makefile . t) (c . t))))
+
+;; ob-async runs src blocks in a bare -Q child emacs whose copied load-path
+;; cannot reliably resolve every straight package dir; its
+;; org-babel-do-load-languages re-run then aborts on the first missing
+;; ob-<lang> (graphql/ffuf entries were removed: neither package was
+;; installed nor any block used them) and kills the block before ob-shell
+;; loads. async-child-init loads in every child before that and fixes it
+;; there; the parent keeps strict loading.
+(setq async-child-init
+      (expand-file-name "lisp/ob-async-child-init.el" doom-user-dir))
 
 (defun edit-src-block (src fn language)
   "Replace SRC org-element's value property with the result of FN.

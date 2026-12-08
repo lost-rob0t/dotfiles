@@ -22,6 +22,7 @@
 :- consult("opencode_commands").
 :- consult("opencode_providers").
 :- consult("opencode_plugins").
+:- consult("doom_ob_babel_async").
 :- consult("agentprolog").
 :- consult("opencode_worker").
 :- consult("emacs_entrypoint").
