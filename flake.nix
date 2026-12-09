@@ -34,10 +34,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     zara = {
-      # Public repo: fetch anonymously over HTTPS so CI (no SSH key) can
-      # evaluate the flake; rev-pinned, so the fetched content is identical
-      # to the old git+ssh transport.
-      url = "git+https://github.com/lost-rob0t/zara.git?ref=master&rev=ad181fcbdac9d0b27da28e349f3361ffaf4ea715";
+      # Canonical Forgejo repo (anonymous HTTPS fetch like the skills input);
+      # rev-pinned to master with the icon-first desktop chrome landed (#423).
+      url = "git+https://git.starintel.actor/nsaspy/zara?ref=master&rev=e495695cb1e69e2e5fdd7f6797e841ced09f6043";
       # Zara vendors its MCP v2 python stack (httpx2/httpcore2); following this
       # repo's newer nixpkgs made nixpkgs' own httpx2 collide with the vendored
       # build inside zara's python env. Build zara against its locked nixpkgs,
