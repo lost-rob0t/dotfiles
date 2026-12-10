@@ -129,6 +129,8 @@ let
     "merge-on-green"
     "model"
     "next"
+    "new-notify"
+    "notify"
     "panic"
     "plan"
     "pr"
@@ -217,7 +219,7 @@ assert
 assert
   agentEnforcementFixture.config.programs.opencode.settings.plugins
   == [ "/home/command-test/.config/opencode/plugins/agentworktree" ];
-assert builtins.length (builtins.attrNames defaults) == 78;
+assert builtins.length (builtins.attrNames defaults) == 80;
 assert lib.all (name: builtins.hasAttr name defaults) expectedCommands;
 assert lib.all (name: lib.hasInfix "for `/${name}`" defaults.${name}.template) expectedCommands;
 assert lib.all (name: lib.hasInfix "$ARGUMENTS" defaults.${name}.template) expectedCommands;
