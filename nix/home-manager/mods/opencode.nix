@@ -660,6 +660,20 @@ in
           $ARGUMENTS
           Do not invent a goal when no arguments were supplied. Resolve local and global origins explicitly; edit global skills only in ${cfg.globalSkills.sourceCheckout}, never ${cfg.globalSkills.installedSource}.
         '';
+        new-notify.template = ''
+          Load and follow the `discord-reporting` skill for `/new-notify`.
+          Command intent: Register a new named Discord webhook and its purpose.
+          User arguments (name and purpose; the URL is read on stdin when not supplied):
+          $ARGUMENTS
+          Do not invent a goal when no arguments were supplied; ask for the webhook name, purpose, and URL as needed. Derive the hook name from the purpose, matching [a-z0-9][a-z0-9._-]*. Store the URL outside any repository with the discord-notify skill (init --to <name> --url -, mode 0600) and never echo or log the URL. Then record the channel and its routes in the global routing config at ''${XDG_CONFIG_HOME:-$HOME/.config}/discord-notify/routes.pl (channel/2, notify_route/2, notify_policy/1) and load-check it with swipl. Confirm registration with `discord-notify status` (masked ids only).
+        '';
+        notify.template = ''
+          Load and follow the `discord-reporting` skill for `/notify`.
+          Command intent: List notification locations and what belongs there, or update one.
+          User arguments (may be empty; `<channel> update <new purpose>` edits that channel):
+          $ARGUMENTS
+          With no arguments: consult the global routing config at ''${XDG_CONFIG_HOME:-$HOME/.config}/discord-notify/routes.pl (channel/2, notify_route/2, notify_policy/1) and list every channel with its purpose and its routes; never print webhook URLs. With `<channel> update <purpose>`: update the channel/2 fact (and affected notify_route/2 facts) in routes.pl and load-check with swipl. Sending anything always requires asking the user first — notify_policy(ask_first) is binding.
+        '';
         unfuck.template = ''
           Load and follow the `opencode-worker` and `opencode-orchestrate` skills for `/unfuck`.
           Command intent: Repair a path end-to-end with Astra Medium.
