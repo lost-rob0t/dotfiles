@@ -403,11 +403,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796791666,
-        "narHash": "sha256-aLbW3L5CZ0FNV0GBWczW4OYP1Uywv1hv5FtaeQhjUmQ=",
+        "lastModified": 1796869550,
+        "narHash": "sha256-+vfFd9O8PEnB6PnC4TF4m7s6OVVs1xX3K+GyP8+tLEE=",
         "ref": "refs/heads/main",
-        "rev": "7b8c564390803fbd0a52b92e8202e285fb1ee64f",
-        "revCount": 122,
+        "rev": "1a9a67dfcc7ee3e1190615077ff6e65b783033dc",
+        "revCount": 126,
         "type": "git",
         "url": "https://git.starintel.actor/nsaspy/skills"
       },
