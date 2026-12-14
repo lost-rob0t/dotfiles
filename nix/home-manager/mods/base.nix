@@ -37,6 +37,34 @@ let
     ];
     text = builtins.readFile ../../../scripts/distro;
   };
+
+  # Worktree-first guard for distro mutations (literate source:
+  # scripts/distro-worktree.org).  The primary checkout is read-only for
+  # agents; distro calls this before every mutating subcommand.
+  distro-worktree = pkgs.writeShellApplication {
+    name = "distro-worktree";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+      pkgs.python3
+    ];
+    text = builtins.readFile ../../../scripts/distro-worktree;
+  };
+
+  # merge-on-green: merge exactly the verified PR head after CI is green
+  # (script canonical home: .claude/skills/merge-on-green).  distro ship
+  # hands the ensured PR number to it.
+  merge-on-green = pkgs.writeShellApplication {
+    name = "merge-on-green";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.git
+      pkgs.python3
+    ];
+    text = ''exec ${pkgs.python3}/bin/python3 ${
+      ../../../.claude/skills/merge-on-green/scripts/merge-on-green
+    } "$@"'';
+  };
 in
 {
   options = {
@@ -65,6 +93,6 @@ in
       tea # Forgejo CLI for git.starintel.actor
       forgejo-cli
 
-    ]) ++ [ gitSync dotfilesSync archiveProlog distro ];
+    ]) ++ [ gitSync dotfilesSync archiveProlog distro distro-worktree merge-on-green ];
   };
 }

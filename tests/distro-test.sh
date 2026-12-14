@@ -17,6 +17,9 @@
 #       issues.org no longer tracks released requirements, changelog written
 #   11. next cycle defaults to the following minor milestone
 #   12. triage/claim preserve the Tracked section documentation preamble
+#   13. symlinked checkout: one engine identity, one epoch (ISSUE-0003)
+#   14. worktree-first guard: mutations re-exec into a per-agent worktree (ISSUE-0019)
+#   15. ship: push + PR ensure + merge-on-green with refusals (ISSUE-0020)
 #
 # Usage: tests/distro-test.sh   (requires swipl and python3 on PATH)
 
@@ -221,6 +224,136 @@ run_ok feat "next cycle feature"
 run_ok triage >/dev/null
 expect_output "next milestone follows the release" "MILESTONE: 0.3.0" \
     grep "MILESTONE" "$sandbox/issues.org"
+
+# --- 13. symlinked checkout identity (ISSUE-0003) ------------------------------
+sandbox3=$(mktemp -d /tmp/opencode/distro-test3.XXXXXX)
+trap 'rm -rf "$sandbox3" "$sandbox3-link"' EXIT
+mkdir -p "$sandbox3/scripts" "$sandbox3/distro/engine"
+cp "$distro" "$sandbox3/scripts/distro"
+cp -r "$repo_root/distro/engine/." "$sandbox3/distro/engine/"
+printf '0.1.0\n' > "$sandbox3/distro/VERSION"
+printf '#+title: issues\n\n* Inbox\n\n* Tracked\n' > "$sandbox3/issues.org"
+printf 'council_quorum(2).\n' > "$sandbox3/distro/config.pl"
+ln -s "$sandbox3" "$sandbox3-link"
+DISTRO_ROOT="$sandbox3" "$distro" sync >/dev/null
+ep_real=$(cd "$sandbox3" && swipl -q -t halt -s "$sandbox3/distro/engine/engine.pl" -g 'epoch(E), format("~w", [E])')
+ep_link=$(cd "$sandbox3-link" && swipl -q -t halt -s "$sandbox3-link/distro/engine/engine.pl" -g 'epoch(E), format("~w", [E])')
+if [[ -n "$ep_real" && "$ep_real" == "$ep_link" ]]; then
+    ok "engine epoch identical via symlinked and real paths"
+else
+    printf 'not ok - engine identity diverges on symlinked checkouts (%s vs %s)\n' "$ep_real" "$ep_link" >&2
+    exit 1
+fi
+r_real=$(cd "$sandbox3" && swipl -q -t halt -s "$sandbox3/distro/engine/engine.pl" -g 'distro_root(R), format("~w", [R])')
+r_link=$(cd "$sandbox3-link" && swipl -q -t halt -s "$sandbox3-link/distro/engine/engine.pl" -g 'distro_root(R), format("~w", [R])')
+[[ -n "$r_real" && "$r_real" == "$r_link" ]] && ok "distro_root canonical across entry paths"
+
+# --- 14. worktree-first guard (ISSUE-0019) -------------------------------------
+sandbox4=$(mktemp -d /tmp/opencode/distro-test4.XXXXXX)
+trap 'rm -rf "$sandbox4" "$sandbox4-wtroot"' EXIT
+mkdir -p "$sandbox4/scripts" "$sandbox4/distro/engine" "$sandbox4-wtroot"
+cp "$distro" "$sandbox4/scripts/distro"
+cp "$repo_root/scripts/distro-worktree" "$sandbox4/scripts/distro-worktree"
+chmod +x "$sandbox4/scripts/distro-worktree"
+cp -r "$repo_root/distro/engine/." "$sandbox4/distro/engine/"
+printf '0.1.0\n' > "$sandbox4/distro/VERSION"
+printf 'council_quorum(2).\n' > "$sandbox4/distro/config.pl"
+printf '#+title: issues\n\n* Inbox\n\n* Tracked\n' > "$sandbox4/issues.org"
+(cd "$sandbox4" && git init -q -b master . && git config user.email t@t \
+    && git config user.name t && git add -A && git commit -qm init)
+export GIT_WORKTREE_ROOT="$sandbox4-wtroot" DISTRO_AGENT=test-agent
+slug4=$(basename "$sandbox4" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/-*$//')
+wt4="$sandbox4-wtroot/$slug4-distro-test-agent"
+out=$(DISTRO_ROOT="$sandbox4" "$distro" feat "guarded intake" 2>&1)
+if [[ "$out" == *"read-only for agents"* && "$out" == *"working in"* ]]; then
+    ok "mutation at the primary announces the worktree re-exec"
+else
+    printf 'not ok - guard did not announce: %s\n' "$out" >&2
+    exit 1
+fi
+if grep -q 'FEAT: guarded intake' "$wt4/issues.org" \
+    && ! grep -q 'FEAT: guarded intake' "$sandbox4/issues.org"; then
+    ok "mutation landed in the worktree, primary untouched"
+else
+    printf 'not ok - mutation missed the worktree\n' >&2
+    exit 1
+fi
+DISTRO_ROOT="$sandbox4" "$distro" triage >/dev/null
+count4=$(git -C "$sandbox4" worktree list --porcelain | grep -cF "worktree $wt4" || true)
+[[ "$count4" -eq 1 ]] && ok "per-agent worktree is reused, not duplicated"
+out=$(DISTRO_ROOT="$sandbox4" "$distro" status 2>&1)
+[[ "$out" != *"read-only for agents"* ]] && ok "read-only commands stay at the primary"
+out=$(DISTRO_ROOT="$sandbox4" DISTRO_GUARD=off "$distro" feat "unguarded intake" 2>&1)
+grep -q 'FEAT: unguarded intake' "$sandbox4/issues.org" \
+    && ok "DISTRO_GUARD=off opts out explicitly"
+
+# --- 15. ship: push + PR ensure + merge-on-green (ISSUE-0020) -------------------
+sandbox5=$(mktemp -d /tmp/opencode/distro-test5.XXXXXX)
+trap 'rm -rf "$sandbox5" "$sandbox5-wtroot" "$sandbox5-bin" "$sandbox5-origin" "$sandbox5-mt" "$sandbox5-mt2"' EXIT
+mkdir -p "$sandbox5/scripts" "$sandbox5/distro/engine" "$sandbox5-bin" "$sandbox5-wtroot"
+cp "$distro" "$sandbox5/scripts/distro"
+cp "$repo_root/scripts/distro-worktree" "$sandbox5/scripts/distro-worktree"
+chmod +x "$sandbox5/scripts/distro-worktree"
+cp -r "$repo_root/distro/engine/." "$sandbox5/distro/engine/"
+printf '0.1.0\n' > "$sandbox5/distro/VERSION"
+printf '#+title: issues\n\n* Inbox\n\n* Tracked\n' > "$sandbox5/issues.org"
+(cd "$sandbox5" && git init -q -b master . && git config user.email t@t \
+    && git config user.name t && git add -A && git commit -qm init)
+git init -q --bare "$sandbox5-origin"
+git -C "$sandbox5" remote add origin "$sandbox5-origin"
+git -C "$sandbox5" push -q origin master
+cat > "$sandbox5-bin/tea" <<'EOF'
+#!/usr/bin/env bash
+state="$(dirname "$0")/tea-head"
+if [[ "$1 $2" == "pr ls" ]]; then
+  if [[ -f "$state" ]]; then
+    printf '[{"index": "42", "head": "%s", "state": "open"}]\n' "$(cat "$state")"
+  else
+    echo '[]'
+  fi
+  exit 0
+fi
+if [[ "$1 $2" == "pr create" ]]; then
+  prev=""
+  for a in "$@"; do
+    [[ "$prev" == "--head" ]] && printf '%s' "$a" > "$state"
+    prev="$a"
+  done
+  exit 0
+fi
+exit 0
+EOF
+cat > "$sandbox5-bin/merge-on-green" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$(dirname "$0")/mog-calls"
+EOF
+chmod +x "$sandbox5-bin/tea" "$sandbox5-bin/merge-on-green"
+export PATH="$sandbox5-bin:$PATH" GIT_WORKTREE_ROOT="$sandbox5-wtroot" DISTRO_AGENT=test-agent
+expect_fail "ship refused at the primary checkout" \
+    env DISTRO_ROOT="$sandbox5" "$distro" ship --yes
+git -C "$sandbox5" checkout -q -b dev
+git -C "$sandbox5" worktree add "$sandbox5-mt" master >/dev/null
+expect_fail "ship refused on the master branch" \
+    env DISTRO_ROOT="$sandbox5-mt" "$distro" ship --yes
+git -C "$sandbox5" worktree add --detach "$sandbox5-mt2" >/dev/null
+expect_fail "ship refused on detached HEAD" \
+    env DISTRO_ROOT="$sandbox5-mt2" "$distro" ship --yes
+out=$(DISTRO_ROOT="$sandbox5" "$distro" feat "ship me" 2>&1)
+slug5=$(basename "$sandbox5" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | sed 's/-*$//')
+wt5="$sandbox5-wtroot/$slug5-distro-test-agent"
+(cd "$wt5" && git config user.email t@t && git config user.name t \
+    && git add -A && git commit -qm "ship me")
+out=$(cd "$wt5" && DISTRO_ROOT="$wt5" "$distro" ship --yes 2>&1)
+if [[ "$out" == *"PR 42"* ]]; then
+    ok "ship pushes and hands the PR to merge-on-green"
+else
+    printf 'not ok - ship output missing PR: %s\n' "$out" >&2
+    exit 1
+fi
+git -C "$wt5" fetch -q origin
+git -C "$wt5" rev-parse -q --verify origin/distro/test-agent >/dev/null \
+    && ok "ship pushed the exact branch to origin"
+grep -qx '42' "$sandbox5-bin/mog-calls" && ok "merge-on-green received the PR index"
 
 printf '\ndistro-test: %d passed, %d failed\n' "$pass" "$fail"
 [[ $fail -eq 0 ]]
