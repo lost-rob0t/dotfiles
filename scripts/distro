@@ -492,7 +492,9 @@ cmd_ship() {
   behind="$(git -C "$DISTRO_ROOT" rev-list --count "HEAD..origin/$branch" 2>/dev/null || echo 0)"
   [[ "$behind" -eq 0 ]] || die "ship: branch is $behind commits behind origin/$branch; rebase first"
   git -C "$DISTRO_ROOT" push -u origin "$branch"
-  base="$(git -C "$DISTRO_ROOT" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null || printf 'master')"
+  base="$(git -C "$DISTRO_ROOT" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null \
+    | sed 's@^[^/]*/@@')"
+  [[ -n "$base" ]] || base="master"
   title="$(git -C "$DISTRO_ROOT" log -1 --format=%s)"
   pr="$(ship_pr_number "$branch" "$title" "$base")"
   printf 'ship: %s -> PR %s; merge-on-green (exact-head)...\n' "$branch" "$pr"
