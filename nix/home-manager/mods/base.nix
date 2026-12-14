@@ -1,4 +1,4 @@
-{ lib, pkgs, config, ... }:
+{ lib, pkgs, config, inputs, ... }:
 
 let
   gitSync = pkgs.writeShellApplication {
@@ -51,18 +51,15 @@ let
     text = builtins.readFile ../../../scripts/distro-worktree;
   };
 
-  # merge-on-green: merge exactly the verified PR head after CI is green
-  # (script canonical home: .claude/skills/merge-on-green).  distro ship
-  # hands the ensured PR number to it.
+  # merge-on-green: merge exactly the verified PR head after CI is green.
+  # Canonical script source: the pinned skills input (the same content
+  # deployed as the opencode merge-on-green skill).  distro ship hands
+  # the ensured PR number to it.
   merge-on-green = pkgs.writeShellApplication {
     name = "merge-on-green";
-    runtimeInputs = [
-      pkgs.coreutils
-      pkgs.git
-      pkgs.python3
-    ];
+    runtimeInputs = [ pkgs.git ];
     text = ''exec ${pkgs.python3}/bin/python3 ${
-      ../../../.claude/skills/merge-on-green/scripts/merge-on-green
+      inputs.skills.lib.skills."merge-on-green" + "/scripts/merge-on-green"
     } "$@"'';
   };
 in

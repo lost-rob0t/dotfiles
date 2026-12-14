@@ -10,6 +10,10 @@
 :- multifile infra_quirk/2.
 :- multifile owner/2.
 :- multifile deployment_path/2.
+% literate_pair/2 facts live in literate_sync.pl (registry) and
+% starintel_conky.pl; without multifile, the later file's static
+% redefinition silently abolished the earlier registry's facts.
+:- multifile literate_pair/2.
 
 :- consult("home_manager_ownership").
 :- consult("starintel_admin").

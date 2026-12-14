@@ -137,3 +137,26 @@ agent_issue_outcome(hover_focus_disabled_2026_12_08,
     confirmed_fixed_live,
     'FOLLOW_MOUSE_FOCUS=True; pointer sweep left/mid/right heads focused Emacs/OC/Brave in order via IPC checks; override-redirect HUDs (Ask Zara) correctly never take WM focus - use real app windows for hover tests').
 
+%% ---- ISSUE-0003: engine root breaks on symlinked checkouts ----
+%% Operator-reported distro bug (issues.org, filed 2026-11-15). Repro:
+%% the same checkout entered via a symlink reported two different
+%% distro_root atoms (bash keeps symlink components, prolog_load_context
+%% keeps the entry path), so epoch/identity bookkeeping diverged by
+%% entry path. Fixed by canonicalizing at every layer: realpath -e in
+%% the distro CLI, canonical_path/2 (realpath(1) subprocess, best
+%% effort) in distro/engine/engine.pl loader + set_distro_root/1.
+agent_issue(distro_engine_symlink_root_2026_12_14, 2026_12_14, distro,
+    signature(distro_root_differs_by_symlink_entry_path), resolved).
+agent_issue_evidence(distro_engine_symlink_root_2026_12_14,
+    [via_link_reported_link_path_before_fix,
+     via_real_reported_real_path_before_fix,
+     canonical_realpath_both_entry_paths_after_fix,
+     tests_distro_test_scenarios_13_and_14_green]).
+agent_issue_root_cause(distro_engine_symlink_root_2026_12_14,
+    logical_paths_preserved_by_bash_and_prolog_load_context).
+agent_issue_resolution(distro_engine_symlink_root_2026_12_14,
+    canonicalize_distro_root_with_realpath_in_cli_and_engine).
+agent_issue_outcome(distro_engine_symlink_root_2026_12_14,
+    confirmed_fixed_tests,
+    'engine epoch + distro_root identical via symlink and real entry paths; worktree-first guard (ISSUE-0019) and ship/merge-on-green (ISSUE-0020) landed in the same stream').
+
