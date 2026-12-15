@@ -1885,6 +1885,11 @@ The StarIntel social/editorial workstation is optional. Set
 =STARINTEL_SOCIAL_ROOT= to the checkout root before Emacs starts to enable it.
 When the variable is unset, empty, or the checkout is absent, this config does
 nothing. The package exposes its command surface through =M-x starintel-social-menu=.
+Newer checkouts also provide the editorial shipping board:
+=starintel-social-tracker-open= (the board), =starintel-social-tracker-desk=
+(agenda: deadline week, review queue, held, pipeline), and
+=starintel-social-tracker-item= (file a new item). Both loads are demoted, so
+a broken or partial checkout can never break Doom startup.
 
 #+begin_src emacs-lisp
 ;; Dslide: clear stale pre-generic API cells before loading the current package.
@@ -1947,9 +1952,17 @@ nothing. The package exposes its command surface through =M-x starintel-social-m
       :desc "Present Dslide deck" "o V" #'+dslide/present)
 
 ;; StarIntel Social: optional external editorial workstation.
+;; Both loads are demoted: any failure leaves Doom startup untouched. The
+;; shipping board ships with newer checkouts; older ones just skip it.
 (let ((root (getenv "STARINTEL_SOCIAL_ROOT")))
   (when (and root (not (string= root "")))
     (let ((entry (expand-file-name "elisp/starintel-social.el" root)))
       (when (file-readable-p entry)
-        (load entry nil 'nomessage)))))
+        (with-demoted-errors "starintel-social load: %S"
+          (load entry nil 'nomessage))
+        (let ((tracker (expand-file-name "elisp/starintel-social-tracker.el" root)))
+          (when (and (file-readable-p tracker)
+                     (not (featurep 'starintel-social-tracker)))
+            (with-demoted-errors "starintel-social-tracker load: %S"
+              (load tracker nil 'nomessage))))))))
 #+end_src

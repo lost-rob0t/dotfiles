@@ -1246,8 +1246,16 @@ If COMPLETING-FN is nil default to `ezf-default'."
       :desc "Present Dslide deck" "o V" #'+dslide/present)
 
 ;; StarIntel Social: optional external editorial workstation.
+;; Both loads are demoted: any failure leaves Doom startup untouched. The
+;; shipping board ships with newer checkouts; older ones just skip it.
 (let ((root (getenv "STARINTEL_SOCIAL_ROOT")))
   (when (and root (not (string= root "")))
     (let ((entry (expand-file-name "elisp/starintel-social.el" root)))
       (when (file-readable-p entry)
-        (load entry nil 'nomessage)))))
+        (with-demoted-errors "starintel-social load: %S"
+          (load entry nil 'nomessage))
+        (let ((tracker (expand-file-name "elisp/starintel-social-tracker.el" root)))
+          (when (and (file-readable-p tracker)
+                     (not (featurep 'starintel-social-tracker)))
+            (with-demoted-errors "starintel-social-tracker load: %S"
+              (load tracker nil 'nomessage))))))))
