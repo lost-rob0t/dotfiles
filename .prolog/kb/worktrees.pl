@@ -45,3 +45,10 @@ forge_merged_cache('$XDG_CACHE_HOME/worktree-gc/<host>-<slug>.json with a 7 day 
 nix_package('nix/home-manager/mods/worktree-gc.nix', 'command on PATH after home-manager switch; shellcheck-clean enforced by writeShellApplication').
 regression_test('tests/worktree-gc.sh', 'real git fixture: merged/stale/fresh/dirty/unmerged/standalone/broken; asserts verdicts, JSON, and gc actions').
 tasks_org_blocks(['worktree-gc-report', 'worktree-gc-report-local', 'worktree-gc-json', 'worktree-gc-remove']).
+
+% Verified 2026-12-15 while validating the access-time signal on the real
+% worktrees root.
+failure_mode(worktree_atime_bulk_reads,
+    'same-second atime across many worktree dirs is a genuine bulk read, not scan poison: 61 dirs showed atime 2026-12-14 15:57 EST (agent sweep); relatime caps updates to once per 24h, so the capture-restore scan never fakes access').
+failure_mode(worktree_atime_external_readers,
+    'starintel-backup tars ~/starintel and starintel-mirror rsyncs ~/share, neither reads ~/git/worktrees, so nightly jobs do not skew the access-time signal; if a bulk reader is ever pointed at the worktrees root, atime tracks it and the stale signal weakens - check its reader for --atime-preserve or exclude the root').
