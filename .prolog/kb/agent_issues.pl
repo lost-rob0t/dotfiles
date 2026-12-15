@@ -180,3 +180,27 @@ agent_issue_root_cause(paired_android_githubisms_2026_12_15,
 agent_issue_resolution(paired_android_githubisms_2026_12_15,
     tear_down_android_emacs_release_and_autobuild_keep_manual_build_py_path).
 
+
+%% ---- 2026-12-15: .doom.d/config.org elfeed-tube :bind cons form fails
+%% byte-compile against current straight use-package/bind-key ----
+%% Found while re-recording ISSUE-0022 evidence: the hand-rolled
+%% byte-compile harness over ~/.config/emacs/lisp + straight repos fails
+%% at the elfeed-tube :bind block, identical pre- and post-merge of this
+%% branch, so it is NOT a gptel-change regression.  The same command was
+%% green on identical code earlier the same day (2026-12-15 ~03:50 UTC)
+%% -- the live straight/doom dependency set moved underneath it
+%% (bind-key no longer a separate straight repo; bundled into
+%% use-package).  map! itself moved to modules/doom/compat/+keybinds.el.
+%% Untriaged operator impact: next `doom sync` byte-compile of config.el
+%% may fail or the F-key binds may silently degrade.
+agent_issue(elfeed_tube_bind_cons_2026_12_15, 2026_12_15, doom,
+    signature(byte_compile_wrong_type_proper_list_p_at_bind_cons), open).
+agent_issue_evidence(elfeed_tube_bind_cons_2026_12_15,
+    [config_el_line_1135_error_wrong_type_proper_list_p,
+     reproduces_on_premerge_a5e1223c_and_on_merged_tree,
+     same_harness_green_same_code_earlier_same_day,
+     bind_key_not_a_separate_straight_repo,
+     map_now_in_modules_doom_compat_keybinds]).
+agent_issue_hypothesis(elfeed_tube_bind_cons_2026_12_15,
+    straight_use_package_bind_keys_dropped_map_cons_list_form, unconfirmed).
+agent_issue_resolution(elfeed_tube_bind_cons_2026_12_15, unresolved).
