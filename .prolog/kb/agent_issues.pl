@@ -160,3 +160,23 @@ agent_issue_outcome(distro_engine_symlink_root_2026_12_14,
     confirmed_fixed_tests,
     'engine epoch + distro_root identical via symlink and real entry paths; worktree-first guard (ISSUE-0019) and ship/merge-on-green (ISSUE-0020) landed in the same stream').
 
+%% ---- paired-android weekly CI failure on master (teardown) ----
+%% Operator noticed the red paired-android gate on master HEAD and asked
+%% what it was; diagnosed from the run 3212 log: the Android Emacs Paired
+%% Build workflow fetches dotfiles anonymously from github.com using
+%% GITHUB_REPOSITORY semantics that the forgejo act runner does not
+%% provide, so every scheduled run died in its checkout step
+%% ("could not read Username for 'https://github.com'"). Operator chose
+%% teardown over repair; local build.py packaging path is unchanged.
+agent_issue(paired_android_githubisms_2026_12_15, 2026_12_15, forgejo_ci,
+    signature(scheduled_paired_build_fails_at_checkout_on_act_runner), resolved).
+agent_issue_evidence(paired_android_githubisms_2026_12_15,
+    [run_3212_log_fatal_could_not_read_username_for_github_com,
+     workflow_used_github_repository_and_anonymous_fetch,
+     failure_reproduced_every_monday_cron_0617,
+     no_pull_request_trigger_so_never_a_pr_gate]).
+agent_issue_root_cause(paired_android_githubisms_2026_12_15,
+    github_hosted_runner_assumptions_on_forgejo_act_runner).
+agent_issue_resolution(paired_android_githubisms_2026_12_15,
+    tear_down_android_emacs_release_and_autobuild_keep_manual_build_py_path).
+
