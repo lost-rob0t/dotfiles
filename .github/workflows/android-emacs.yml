@@ -10,7 +10,6 @@ on:
       - ".doom.d/android.org"
       - ".emacs-profiles.el"
       - ".github/workflows/android-emacs.yml"
-      - ".github/workflows/android-emacs-release.yml"
   push:
     branches:
       - master
@@ -23,7 +22,6 @@ on:
       - ".doom.d/android.org"
       - ".emacs-profiles.el"
       - ".github/workflows/android-emacs.yml"
-      - ".github/workflows/android-emacs-release.yml"
 
 
 jobs:

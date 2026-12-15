@@ -10,6 +10,24 @@ if there is outage with that host then use github as fall back.
 
 use tea for forgjo actions.
 
+## Primary checkouts are agent-read-only (worktree-first)
+
+A repository's primary checkout (entry zero of `git worktree list`) is
+read-only for agents and agent-driven scripts: no tracker edits, no KB
+mutations, no file writes.  The `agentworktree` hook plugin enforces
+this for tool calls; nothing static can catch an interpreter, so the
+workflow rule is absolute regardless.
+
+- Create a worktree first (`git-worktrees` skill: `worktree.py add
+  <branch> --base <default-branch>`), work inside it, then ship.
+- `distro` enforces this itself: every mutating subcommand re-execs in
+  the per-agent worktree (`GIT_WORKTREE_ROOT/<repo>-distro-<agent>` on
+  branch `distro/<agent>`) via `distro-worktree ensure`.  Land work
+  with `distro ship` (push + PR + merge-on-green, exact verified head).
+- Direct `distro-worktree path` prints the worktree any script should
+  pin before mutating a checkout.  `DISTRO_GUARD=off` is an explicit
+  operator override, never a default.
+
 ## StarIntel spec authority
 
 For **any StarIntel work** — including StarIntel repositories, document/schema changes,

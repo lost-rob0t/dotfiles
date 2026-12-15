@@ -18,6 +18,13 @@ if [[ -z "$DISTRO_ROOT" ]]; then
     DISTRO_ROOT="$HOME/.dotfiles"
   fi
 fi
+# One canonical identity per checkout (ISSUE-0003): pwd/walk-up keep
+# symlink components, the python writer resolves them, so without this
+# step the engine would report two different roots for the same
+# checkout depending on how it was entered.  realpath collapses that.
+if [[ -n "$DISTRO_ROOT" && -d "$DISTRO_ROOT" ]]; then
+  DISTRO_ROOT="$(realpath -e -- "$DISTRO_ROOT" 2>/dev/null || printf '%s' "$DISTRO_ROOT")"
+fi
 export DISTRO_ROOT
 ISSUES="$DISTRO_ROOT/issues.org"
 DISTRO_DIR="$DISTRO_ROOT/distro"
@@ -415,6 +422,113 @@ dispatch[mode]()
 PY
 }
 
+# ISSUE-0020: find the open PR whose head is BRANCH, creating one when
+# none exists; print its number.  base defaults to origin's HEAD.
+ship_pr_number() {
+  python3 - "$1" "$2" "$3" <<'PYPR'
+import json, subprocess, sys
+
+branch, title, base = sys.argv[1], sys.argv[2], sys.argv[3]
+
+
+def tea(*argv):
+    return subprocess.run(["tea", *argv], text=True, capture_output=True, check=False)
+
+
+def open_pr_for_head():
+    out = tea("pr", "ls", "--state", "open", "--fields", "index,head", "--output", "json")
+    if out.returncode != 0:
+        return None
+    try:
+        for pr in json.loads(out.stdout or "[]"):
+            if str(pr.get("head", "")) == branch:
+                return str(pr.get("index"))
+    except json.JSONDecodeError:
+        pass
+    return None
+
+
+pr = open_pr_for_head()
+if pr is None:
+    created = tea("pr", "create", "--head", branch, "--base", base,
+                  "--title", title, "--description", title)
+    if created.returncode != 0:
+        sys.exit("distro ship: tea pr create failed: "
+                 + (created.stderr.strip() or created.stdout.strip()))
+    pr = open_pr_for_head()
+    if pr is None:
+        sys.exit("distro ship: PR created but not found in the open list; check tea login")
+print(pr)
+PYPR
+}
+
+# ISSUE-0020: ship the worktree branch: push it, ensure an open PR,
+# then hand the PR number to merge-on-green, which merges exactly the
+# green-verified head.  Refuses at the primary checkout, on the default
+# branch, dirty trees, and stale branches; merge-on-green owns the rest
+# (bounded polling, exact-head invariant).
+# ISSUE-0020: derive the forgejo host and owner/name slug from the
+# origin URL (any of https://, ssh://, or scp-style user@host:path),
+# so merge-on-green never has to guess the remote shape.
+ship_origin_parts() {
+  python3 - "$1" <<'PYOP'
+import re, sys
+
+url = sys.argv[1]
+host_match = re.search(r"(?:https?://|ssh://|[A-Za-z0-9._-]+@)([^/:]+)", url)
+# Sequential strip: scheme -> user@ -> host -> .git.  A single regex
+# scan stops at the first host separator and loses the owner.
+s = re.split(r"(?:https?://|ssh://)", url)[-1]
+s = re.sub(r"^[A-Za-z0-9._-]+@", "", s)
+s = re.sub(r"^[^/:]+[/:]", "", s)
+s = s.removesuffix(".git").strip("/")
+print(host_match.group(1) if host_match else "")
+print(s or "")
+PYOP
+}
+
+cmd_ship() {
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --yes) shift ;;  # accepted for scriptability; push+PR need no prompt
+      *) die "usage: distro ship [--yes]" ;;
+    esac
+  done
+  command -v tea >/dev/null 2>&1 || die "ship: tea not found (forgejo CLI required)"
+  merge_bin="${DISTRO_MERGE_ON_GREEN:-merge-on-green}"
+  command -v "$merge_bin" >/dev/null 2>&1 || die "ship: merge-on-green not found on PATH"
+  primary="$(git -C "$DISTRO_ROOT" worktree list --porcelain | sed -n 's/^worktree //p' | sed -n '1p')"
+  [[ -n "$primary" ]] || die "ship: $DISTRO_ROOT is not a git checkout"
+  [[ "$(realpath -e -- "$DISTRO_ROOT")" != "$(realpath -e -- "$primary")" ]] \
+    || die "ship: refusing at the primary checkout; run from the distro worktree (distro-worktree ensure prints it)"
+  branch="$(git -C "$DISTRO_ROOT" branch --show-current)"
+  [[ -n "$branch" ]] || die "ship: detached HEAD; checkout the distro worktree branch first"
+  case "$branch" in
+    master|main) die "ship: refusing to ship '$branch' (work ships from distro/* worktree branches)" ;;
+  esac
+  [[ -z "$(git -C "$DISTRO_ROOT" status --porcelain)" ]] \
+    || die "ship: uncommitted changes in the worktree; commit first"
+  git -C "$DISTRO_ROOT" fetch origin --quiet
+  behind="$(git -C "$DISTRO_ROOT" rev-list --count "HEAD..origin/$branch" 2>/dev/null || echo 0)"
+  [[ "$behind" -eq 0 ]] || die "ship: branch is $behind commits behind origin/$branch; rebase first"
+  git -C "$DISTRO_ROOT" push -u origin "$branch"
+  base="$(git -C "$DISTRO_ROOT" symbolic-ref --short refs/remotes/origin/HEAD 2>/dev/null \
+    | sed 's@^[^/]*/@@')"
+  [[ -n "$base" ]] || base="master"
+  title="$(git -C "$DISTRO_ROOT" log -1 --format=%s)"
+  pr="$(ship_pr_number "$branch" "$title" "$base")"
+  printf 'ship: %s -> PR %s; merge-on-green (exact-head)...\n' "$branch" "$pr"
+  origin_url="$(git -C "$DISTRO_ROOT" remote get-url origin)"
+  { read -r mog_host; read -r mog_repo; } <<< "$(ship_origin_parts "$origin_url")"
+  mog_args=()
+  [[ -n "$mog_host" ]] && mog_args+=(--host "$mog_host")
+  [[ -n "$mog_repo" ]] && mog_args+=(--repo "$mog_repo")
+  # This repo's CI battery runs ~80 minutes; the merge-on-green default
+  # budget is 30.  Forward operator tuning (e.g. --max-wait 7200).
+  read -r -a mog_extra <<< "${DISTRO_MERGE_ON_GREEN_ARGS:-}"
+  "$merge_bin" "${mog_args[@]}" "${mog_extra[@]}" "$pr"
+}
+
 cmd_help() {
   cat <<'EOF'
 distro — release-engineering CLI for the dotfiles meta-distro
@@ -442,10 +556,21 @@ Release:
   distro release [MILESTONE] [--yes] [--tag]
                                  engine gate -> bump VERSION, archive issues,
                                  changelog. Old requirements stop being tracked.
+  distro ship [--yes]            from the distro worktree: push branch, ensure
+                                 a PR, merge-on-green (exact verified head).
+                                 Refuses at the primary checkout and on
+                                 master/main.
+
+Worktree-first (the primary checkout is read-only for agents):
+  mutating commands (feat/bug/triage/sync/claim/done/drop/dep/verify/vote/
+  attack/release) re-exec inside the per-agent worktree
+  $GIT_WORKTREE_ROOT/<repo>-distro-<agent> on branch distro/<agent>.
+  DISTRO_GUARD=off opts out (tests, operator override).
 
 Environment: DISTRO_ROOT (checkout override, for tests/sandboxes),
-DISTRO_AGENT / DISTRO_COUNCILOR (agent identity).  Engine policy lives in
-distro/config.pl (council quorum, attack steps).
+DISTRO_AGENT / DISTRO_COUNCILOR (agent identity), DISTRO_GUARD (worktree
+guard on/off), DISTRO_MERGE_ON_GREEN (ship merge helper override).
+Engine policy lives in distro/config.pl (council quorum, attack steps).
 EOF
 }
 
@@ -457,6 +582,26 @@ if [[ "$cmd" == "help" || "$cmd" == "--help" || "$cmd" == "-h" ]]; then
   exit 0
 fi
 require_repo
+# The primary checkout is read-only for agents (ISSUE-0019).  Mutating
+# commands re-exec inside the per-agent distro worktree; read-only
+# reporting (status, next) never touches state and stays put, and
+# ship enforces the reverse (it must run inside the worktree).
+# Sandboxes and non-git DISTRO_ROOT trees have nothing to guard.
+# DISTRO_GUARD=off opts out explicitly (tests, operator override).
+DISTRO_WORKTREE_BIN="${DISTRO_WORKTREE_BIN:-}"
+if [[ -z "$DISTRO_WORKTREE_BIN" ]]; then
+  sib="$(dirname -- "$0")/distro-worktree"
+  if [[ -x "$sib" ]]; then DISTRO_WORKTREE_BIN="$sib"; else DISTRO_WORKTREE_BIN="distro-worktree"; fi
+fi
+if [[ "${DISTRO_GUARD:-on}" == "on" ]] \
+   && git -C "$DISTRO_ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  case "$cmd" in
+    feat|bug|triage|sync|claim|done|drop|dep|verify|vote|attack|release)
+      command -v "$DISTRO_WORKTREE_BIN" >/dev/null 2>&1 \
+        || die "worktree guard: $DISTRO_WORKTREE_BIN not found (install distro-worktree, or DISTRO_GUARD=off to opt out)"
+      exec "$DISTRO_WORKTREE_BIN" ensure -- "$0" "$cmd" "$@" ;;
+  esac
+fi
 case "$cmd" in
   feat|bug) py inbox_add "$cmd" "$@" ;;
   triage)   py triage ;;
@@ -619,5 +764,6 @@ case "$cmd" in
     printf 'released v%s (prev v%s); archived: %s\n' "$target" "$prev" "$(printf '%s' "$moved" | tr '\n' ' ')"
     printf 'suggested commit: "distro: release v%s (%s)"\n' "$target" "$(printf '%s' "$moved" | tr '\n' ' ')"
     ;;
+  ship)     cmd_ship "$@" ;;
   *) die "unknown command '$cmd' (try: distro help)" ;;
 esac

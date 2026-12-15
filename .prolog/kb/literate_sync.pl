@@ -46,6 +46,7 @@ literate_pair('scripts/gpt-todos-sync.org', 'scripts/gpt-todos-sync').
 literate_pair('scripts/gpt-todos-sync.org', 'scripts/install-gpt-todos-cron').
 literate_pair('scripts/dotfiles-sync.org', 'scripts/dotfiles-sync').
 literate_pair('scripts/distro.org', 'scripts/distro').
+literate_pair('scripts/distro-worktree.org', 'scripts/distro-worktree').
 literate_pair('scripts/termux-remote.org', 'scripts/remote-gui-launch').
 literate_pair('scripts/termux-remote.org', 'scripts/agent-zero-tunnel').
 literate_pair('scripts/termux-remote.org', 'scripts/install-termux-widgets').

@@ -48,16 +48,34 @@ inbox heading (=KIND=, =SEVERITY=, =MILESTONE=).
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0003: engine root breaks on symlinked checkouts
 :PROPERTIES:
 :KIND: bug
-:STATUS: open
+:STATUS: done
 :SEVERITY: high
 :MILESTONE: 0.2.0
 :DEPENDS_ON:
-:CLAIMED_BY:
+:CLAIMED_BY: opencode-symlink-root
 :CREATED: 2026-11-15
 :END:
+
+
+
+
+
+
+
+
+
 
 
 
@@ -77,6 +95,15 @@ inbox heading (=KIND=, =SEVERITY=, =MILESTONE=).
 Lets you install a starintel-server instance via nix
 
 Configuration of actors and server via nix options (nix to lisp?) (if you make a nix->lisp make it reusable in a new checkout you inform user to create and bootstrap using notify skill with highest priority)
+
+
+
+
+
+
+
+
+
 
 
 
@@ -103,6 +130,15 @@ Focus: Humans write, grammer assist, learning to write better, spelling.
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0006: Learning Mode
 :PROPERTIES:
 :KIND: feature
@@ -115,6 +151,15 @@ Focus: Humans write, grammer assist, learning to write better, spelling.
 :END:
 
 User can add topics 
+
+
+
+
+
+
+
+
+
 
 
 
@@ -139,6 +184,15 @@ Fold: LLM Assisted editing mode
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0008: When i enter writeroom-mode
 :PROPERTIES:
 :KIND: bug
@@ -151,6 +205,15 @@ Fold: LLM Assisted editing mode
 :END:
 Line Numbers are still enabled.
 I must hit ~spc t l~ to toggle them off
+
+
+
+
+
+
+
+
+
 
 
 
@@ -173,6 +236,15 @@ ispell-init-process: Error: No word lists can be found for the language "en_US".
 WARNING: Unable to enter Nroff mode: Unknown mode: "nroff".
 
 #+end_example
+
+
+
+
+
+
+
+
+
 
 
 
@@ -206,6 +278,15 @@ Bench:
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0011: emacs mcp
 :PROPERTIES:
 :KIND: feature
@@ -228,6 +309,15 @@ have some security modes
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0012: org-mode mcp
 :PROPERTIES:
 :KIND: feature
@@ -238,6 +328,15 @@ have some security modes
 :CLAIMED_BY:
 :CREATED: 2026-11-16
 :END:
+
+
+
+
+
+
+
+
+
 
 
 
@@ -271,6 +370,15 @@ use prolog for the orchistration
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0014: I want my ZARA experts to beable to be invoked via bash/shell cli
 :PROPERTIES:
 :KIND: feature
@@ -283,6 +391,15 @@ use prolog for the orchistration
 :END:
 
 Some may offer a TUI repl experince 
+
+
+
+
+
+
+
+
+
 
 
 
@@ -323,6 +440,15 @@ Tracks
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0016: Brave Goggles: ship personal .goggle re-ranking profiles deployed by HM next to bx
 :PROPERTIES:
 :KIND: feature
@@ -333,6 +459,15 @@ Tracks
 :CLAIMED_BY: opencode-brave-goggles
 :CREATED: 2026-11-16
 :END:
+
+
+
+
+
+
+
+
+
 
 
 
@@ -352,6 +487,15 @@ Tracks
 
 
 
+
+
+
+
+
+
+
+
+
 ** ISSUE-0018: new timer widget, timer presets and and also act as a pomodoro timer. lets me enter a time or select focus for pomodoro
 :PROPERTIES:
 :KIND: feature
@@ -362,6 +506,75 @@ Tracks
 :CLAIMED_BY:
 :CREATED: 2026-11-17
 :END:
+
+
+
+
+
+
+
+
+
+
+
+** ISSUE-0019: distro mutations must never hit the primary read-only checkout: reusable distro-worktree guard creates a worktree and re-execs there
+:PROPERTIES:
+:KIND: feature
+:STATUS: done
+:SEVERITY: high
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY: opencode-symlink-root
+:CREATED: 2026-12-14
+:END:
+
+
+
+
+
+
+
+
+
+
+** ISSUE-0020: distro ship: push worktree branch, open PR, auto merge-on-green exact-head merge
+:PROPERTIES:
+:KIND: feature
+:STATUS: done
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY: opencode-symlink-root
+:CREATED: 2026-12-14
+:END:
+
+
+
+
+
+
+
+
+
+
+** ISSUE-0021: global agent policy: worktree-first rule in deployed agent docs (primary checkouts read-only for all agents and scripts)
+:PROPERTIES:
+:KIND: feature
+:STATUS: done
+:SEVERITY: medium
+:MILESTONE: 0.2.0
+:DEPENDS_ON:
+:CLAIMED_BY: opencode-symlink-root
+:CREATED: 2026-12-14
+:END:
+
+
+
+
+
+
+
+
 
 
 * Reference

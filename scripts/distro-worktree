@@ -1,0 +1,123 @@
+#!/usr/bin/env bash
+# distro-worktree — worktree-first guard for distro (and other) mutations.
+# Literate source: scripts/distro-worktree.org (edit that, then re-tangle).
+set -euo pipefail
+
+die() { printf 'distro-worktree: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+  cat <<'EOF'
+distro-worktree — worktree-first guard for mutations of a read-only primary checkout
+
+Usage:
+  distro-worktree ensure [--base BRANCH] -- CMD [ARGS...]   re-exec CMD in the distro worktree when CMD would mutate the primary checkout
+  distro-worktree path    [--base BRANCH]                  print the distro worktree path for this checkout/agent
+
+Environment: DISTRO_ROOT (target checkout override), DISTRO_AGENT /
+DISTRO_COUNCILOR (worktree identity), GIT_WORKTREE_ROOT (worktree root,
+default ~/git/worktrees), DISTRO_WORKTREE_BASE (default base branch).
+EOF
+}
+
+agent_id() {
+  printf '%s' "${DISTRO_AGENT:-${DISTRO_COUNCILOR:-${USER:-$(id -un)}@$(hostname -s 2>/dev/null || echo local)}}"
+}
+
+sanitize() { tr '[:upper:]' '[:lower:]' <<<"$1" | tr -cs 'a-z0-9' '-' | sed 's/^-*//;s/-*$//'; }
+
+canonical() { realpath -e -- "$1" 2>/dev/null || printf '%s' "$1"; }
+
+# Same resolution order as distro: DISTRO_ROOT, then nearest issues.org
+# upward from the working directory.
+resolve_root() {
+  local root
+  if [[ -n "${DISTRO_ROOT:-}" ]]; then
+    printf '%s\n' "$(canonical "$DISTRO_ROOT")"
+    return
+  fi
+  root="$(pwd)"
+  while [[ -n "$root" && "$root" != "/" && ! -f "$root/issues.org" ]]; do
+    root="$(dirname "$root")"
+  done
+  [[ -f "$root/issues.org" ]] || die "no DISTRO_ROOT and no issues.org upward from $(pwd)"
+  printf '%s\n' "$(canonical "$root")"
+}
+
+# First `worktree ` entry of `git worktree list --porcelain` is the
+# primary (main) worktree; empty output means not a git checkout.
+primary_of() { git -C "$1" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p' | sed -n '1p'; }
+
+mode=ensure
+base="${DISTRO_WORKTREE_BASE:-}"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    ensure|path) mode="$1"; shift ;;
+    --base)      [[ -n "${2:-}" ]] || die "--base needs a branch"; base="$2"; shift 2 ;;
+    --)          shift; break ;;
+    -h|--help)   usage; exit 0 ;;
+    *)           usage >&2; die "unexpected argument '$1'" ;;
+  esac
+done
+cmd=("$@")
+
+root="$(resolve_root)"
+[[ -d "$root" ]] || die "checkout root not found: $root"
+
+primary="$(primary_of "$root")"
+if [[ -z "$primary" ]]; then
+  # Not a git checkout (sandbox, throwaway tree): nothing to guard.
+  [[ ${#cmd[@]} -eq 0 ]] && { printf '%s\n' "$root"; exit 0; }
+  cd "$root"; exec "${cmd[@]}"
+fi
+primary="$(canonical "$primary")"
+if [[ "$root" != "$primary" ]]; then
+  # Linked worktree: mutations are already isolated; pass through.
+  [[ ${#cmd[@]} -eq 0 ]] && { printf '%s\n' "$root"; exit 0; }
+  cd "$root"; exec "${cmd[@]}"
+fi
+
+# target == primary: a mutation would hit the read-only checkout.
+agent="$(sanitize "$(agent_id)")"
+[[ -n "$agent" ]] || agent="agent"
+slug="$(sanitize "$(basename "$primary")")"
+branch="distro/$agent"
+wt_root="${GIT_WORKTREE_ROOT:-$HOME/git/worktrees}"
+[[ "$wt_root" = ~* ]] && wt_root="${wt_root/#\~/$HOME}"
+wt="$(canonical "$wt_root/$slug-distro-$agent")"
+
+if [[ -z "$base" ]]; then
+  base="$(git -C "$primary" branch --show-current)"
+  [[ -n "$base" ]] || die "cannot derive a base branch (detached primary?); pass --base"
+fi
+
+mkdir -p "$wt_root"
+if git -C "$primary" worktree list --porcelain | grep -qxF "worktree $wt"; then
+  : # reuse
+elif [[ -e "$wt" ]]; then
+  die "$wt exists but is not a registered worktree (stale directory); remove it or set GIT_WORKTREE_ROOT"
+elif git -C "$primary" show-ref --verify --quiet "refs/heads/$branch"; then
+  git -C "$primary" worktree add -- "$wt" "$branch" >/dev/null
+else
+  worktree_py="$HOME/.config/opencode/skills/git-worktrees/scripts/worktree.py"
+  if [[ -x "$worktree_py" ]]; then
+    # Skill script: canonical naming/layout and its fail-closed guards.
+    # It resolves the repository from cwd, so run it from the primary.
+    (cd "$primary" && python3 "$worktree_py" add "$branch" --base "$base" >/dev/null)
+  else
+    git -C "$primary" worktree add -b "$branch" -- "$wt" "$base" >/dev/null
+  fi
+fi
+git -C "$primary" worktree list --porcelain | grep -qxF "worktree $wt" \
+  || die "worktree $wt was not registered; refusing to continue"
+
+[[ "$mode" == "path" ]] && { printf '%s\n' "$wt"; exit 0; }
+if [[ ${#cmd[@]} -eq 0 ]]; then
+  printf '%s\n' "$wt"
+  exit 0
+fi
+
+printf 'distro: primary checkout is read-only for agents; working in %s (branch %s)\n' "$wt" "$branch" >&2
+cd "$wt"
+export DISTRO_ROOT="$wt"
+export DISTRO_GUARD=off
+exec "${cmd[@]}"
