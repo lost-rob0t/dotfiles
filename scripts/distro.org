@@ -495,6 +495,21 @@ PYPR
 # green-verified head.  Refuses at the primary checkout, on the default
 # branch, dirty trees, and stale branches; merge-on-green owns the rest
 # (bounded polling, exact-head invariant).
+# ISSUE-0020: derive the forgejo host and owner/name slug from the
+# origin URL (any of https://, ssh://, or scp-style user@host:path),
+# so merge-on-green never has to guess the remote shape.
+ship_origin_parts() {
+  python3 - "$1" <<'PYOP'
+import re, sys
+
+url = sys.argv[1]
+host_match = re.search(r"(?:https?://|ssh://|[A-Za-z0-9._-]+@)([^/:]+)", url)
+slug_match = re.search(r"[:/][^/:]+[/:](.+?)(?:\.git)?$", url)
+print(host_match.group(1) if host_match else "")
+print(slug_match.group(1) if slug_match else "")
+PYOP
+}
+
 cmd_ship() {
   while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -526,7 +541,12 @@ cmd_ship() {
   title="$(git -C "$DISTRO_ROOT" log -1 --format=%s)"
   pr="$(ship_pr_number "$branch" "$title" "$base")"
   printf 'ship: %s -> PR %s; merge-on-green (exact-head)...\n' "$branch" "$pr"
-  "$merge_bin" "$pr"
+  origin_url="$(git -C "$DISTRO_ROOT" remote get-url origin)"
+  { read -r mog_host; read -r mog_repo; } <<< "$(ship_origin_parts "$origin_url")"
+  mog_args=()
+  [[ -n "$mog_host" ]] && mog_args+=(--host "$mog_host")
+  [[ -n "$mog_repo" ]] && mog_args+=(--repo "$mog_repo")
+  "$merge_bin" "${mog_args[@]}" "$pr"
 }
 
 cmd_help() {

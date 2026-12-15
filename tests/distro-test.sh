@@ -353,7 +353,7 @@ fi
 git -C "$wt5" fetch -q origin
 git -C "$wt5" rev-parse -q --verify origin/distro/test-agent >/dev/null \
     && ok "ship pushed the exact branch to origin"
-grep -qx '42' "$sandbox5-bin/mog-calls" && ok "merge-on-green received the PR index"
+grep -q '42$' "$sandbox5-bin/mog-calls" && ok "merge-on-green received the PR index"
 
 printf '\ndistro-test: %d passed, %d failed\n' "$pass" "$fail"
 [[ $fail -eq 0 ]]
