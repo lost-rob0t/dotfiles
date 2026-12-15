@@ -86,7 +86,11 @@ in
     home.packages = [ starintelAdmin ];
 
     home.sessionVariables = {
-      STARINTEL_SOCIAL_ROOT = "${config.home.homeDirectory}/starintel/starintel-social-presence";
+      # TEMPORARY until feature/editorial-tracker merges into the primary
+      # checkout: the editorial shipping board lives on this worktree. Revert
+      # to starintel/starintel-social-presence once it lands there.
+      STARINTEL_SOCIAL_ROOT =
+        "${config.home.homeDirectory}/git/worktrees/starintel-social-presence-feature-editorial-tracker";
       # Existing shell aliases and $EDITOR/$VISUAL invoke emacsclient without an
       # explicit socket.  Keep them attached to the Doom server by default.
       EMACS_SOCKET_NAME = "doom";
