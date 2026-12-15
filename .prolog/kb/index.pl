@@ -35,6 +35,7 @@
 :- consult("desktop_pointer_incidents").
 :- consult("forgejo_remotes").
 :- consult("kb_hygiene").
+:- consult("worktrees").
 :- consult("zara_experts_opencode").
 :- consult("agent_rules").
 :- consult("agent_issues").

@@ -78,3 +78,31 @@ Query and manage =todo.org= through the =ai/todo= gptel module (see =lisp/llm/ai
 ;; Calls the LLM and writes to todo.org.
 (ai/todo-quick-add (read-string "Quick add todo: "))
 #+end_src
+
+* Worktree GC
+Scan =~/git/worktrees= for stale merged worktrees (=scripts/worktree-gc=, installed
+via =nix/home-manager/mods/worktree-gc.nix=). Removal needs all three signals:
+stale for =--months=, merged into the remote default branch (git ancestry or a
+merged PR on forgejo/github), and the branch still present on the main checkout.
+Dirty, detached and broken worktrees are never touched.
+
+#+Name: worktree-gc-report
+#+begin_src shell :results output
+worktree-gc
+#+end_src
+
+#+Name: worktree-gc-report-local
+#+begin_src shell :results output
+worktree-gc --no-forge
+#+end_src
+
+#+Name: worktree-gc-json
+#+begin_src shell :results output
+worktree-gc --json
+#+end_src
+
+#+Name: worktree-gc-remove
+#+begin_src shell :results output
+worktree-gc --gc
+#+end_src
+
