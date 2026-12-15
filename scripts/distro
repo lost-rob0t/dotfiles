@@ -476,9 +476,14 @@ import re, sys
 
 url = sys.argv[1]
 host_match = re.search(r"(?:https?://|ssh://|[A-Za-z0-9._-]+@)([^/:]+)", url)
-slug_match = re.search(r"[:/][^/:]+[/:](.+?)(?:\.git)?$", url)
+# Sequential strip: scheme -> user@ -> host -> .git.  A single regex
+# scan stops at the first host separator and loses the owner.
+s = re.split(r"(?:https?://|ssh://)", url)[-1]
+s = re.sub(r"^[A-Za-z0-9._-]+@", "", s)
+s = re.sub(r"^[^/:]+[/:]", "", s)
+s = s.removesuffix(".git").strip("/")
 print(host_match.group(1) if host_match else "")
-print(slug_match.group(1) if slug_match else "")
+print(s or "")
 PYOP
 }
 
