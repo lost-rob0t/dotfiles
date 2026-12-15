@@ -8,7 +8,7 @@
 %% gptel-system-prompt (gptel--system-message is an obsolete alias since
 %% 0.9.9.6), steering, and gptel-org-set-topic (gptel-set-topic is an
 %% obsolete alias since 0.7.5).
-gptel_upstream(0.9.9.6, [presets, gptel_system_prompt, steering, mcp_integrations]).
+gptel_upstream('0.9.9.6', [presets, gptel_system_prompt, steering, mcp_integrations]).
 
 %% z.ai GLM Coding Plan: gptel's recommended constructor is
 %% gptel-make-deepseek (DeepSeek protocol dialect; adds structured JSON
