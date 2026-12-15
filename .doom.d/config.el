@@ -854,7 +854,7 @@ strings."
            :host "api.z.ai"
            :endpoint "/api/coding/paas/v4/chat/completions"
            :stream t
-           :key (lambda () (nsa/auth-source-get :host "api.z.ai"))
+           :key (lambda () (nsa/auth-source-get :host "api.z.ai" :user "apikey"))
            :models '(glm-5.4 glm-5.3 glm-5.3-flash))
          gptel-directives
          '(
@@ -885,7 +885,7 @@ strings."
     :host "api.nano-gpt.com"
     :endpoint "/api/v1/chat/completions"
     :stream t
-    :key (lambda () (nsa/auth-source-get :host "api.nano-gpt.com"))
+    :key (lambda () (nsa/auth-source-get :host "api.nano-gpt.com" :user "apikey"))
     :models '(z-ai/glm-5.3
               minimax/minimax-m2.7
               openai/gpt-6.1-sol))

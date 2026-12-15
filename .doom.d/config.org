@@ -1308,7 +1308,7 @@ Skeletor is a project template package.
 
 *** GPTEL
 
-Backends: =z.ai= (GLM Coding Plan, the default), =NanoGPT= and =OpenRouter GPT=.  Keys come from [[https://www.gnu.org/software/emacs/manual/html_mono/auth.html][auth-source]] (=~/.authinfo.gpg=); seed the dummy entries below and paste the real keys over them:
+Backends: =z.ai= (GLM Coding Plan, the default), =NanoGPT= and =OpenRouter GPT=.  Keys come from [[https://www.gnu.org/software/emacs/manual/html_mono/auth.html][auth-source]] (=~/.authinfo.gpg=); seed the dummy entries below and paste the real keys over them.  Both use =login apikey=.  The pre-existing =machine api.z.ai login opencode= entry belongs to OpenCode's own provider and is deliberately not consulted here:
 
 #+begin_example
 machine api.z.ai login apikey password REPLACE-WITH-ZAI-CODING-PLAN-KEY
@@ -1330,7 +1330,7 @@ machine api.nano-gpt.com login apikey password REPLACE-WITH-NANOGPT-KEY
            :host "api.z.ai"
            :endpoint "/api/coding/paas/v4/chat/completions"
            :stream t
-           :key (lambda () (nsa/auth-source-get :host "api.z.ai"))
+           :key (lambda () (nsa/auth-source-get :host "api.z.ai" :user "apikey"))
            :models '(glm-5.4 glm-5.3 glm-5.3-flash))
          gptel-directives
          '(
@@ -1361,7 +1361,7 @@ machine api.nano-gpt.com login apikey password REPLACE-WITH-NANOGPT-KEY
     :host "api.nano-gpt.com"
     :endpoint "/api/v1/chat/completions"
     :stream t
-    :key (lambda () (nsa/auth-source-get :host "api.nano-gpt.com"))
+    :key (lambda () (nsa/auth-source-get :host "api.nano-gpt.com" :user "apikey"))
     :models '(z-ai/glm-5.3
               minimax/minimax-m2.7
               openai/gpt-6.1-sol))
