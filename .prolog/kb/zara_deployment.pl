@@ -22,6 +22,17 @@ zara_deployment_trap(systemd_dropin_execstart_override,
 zara_deployment_state(active, date(2026, 11, 17),
     [zara-server, zara-pair, zara-wake, zara-desktop],
     execstart(k1hmv0w5zarathushtra_full, remote_tcp_6060_securitydir)).
+
+%% Deployed 2026-12-15 on flake host (verified, gen201, zarathushtra-full
+%% r21p8iim): flake input zara pin bumped e495695 -> d9ed7f769 (968 commits,
+%% master tip incl. #638 fix-forward battery); other lock inputs preserved
+%% (only zara node changed); no systemd drop-in overrides present; the
+%% documented pair_may_fail_before_control_socket_exists transient reproduced
+%% on activation (pair started before control socket, exit 1) and a manual
+%% restart after zara-server settled brought it active.
+zara_deployment_state(active, date(2026, 12, 15),
+    [zara-server, zara-pair, zara-wake, zara-desktop],
+    execstart(r21p8iimzarathushtra_full, remote_tcp_6060_securitydir)).
 zara_server_degraded_scope(llm_credentials_only,
     'OPENROUTER_API_KEY not wired into server unit env; voice+Prolog unaffected').
 
