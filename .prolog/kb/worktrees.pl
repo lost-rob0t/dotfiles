@@ -17,14 +17,24 @@ main_checkout_scan_roots(['~/git', '~/Documents/Projects', '~/Documents/AI',
                           '~/starintel', '~/share', '~/.dotfiles']).
 
 owner('scripts/worktree-gc', 'reports and garbage-collects stale merged worktrees; installed as a command via nix/home-manager/mods/worktree-gc.nix').
-worktree_gc_signals(['stale (older than --months, default 3)',
+worktree_gc_signals(['stale (older than --months, default 3; touch = max of branch tip commit date, worktree mtime, and access time)',
                      'merged (branch tip ancestor of origin/<default> OR merged forge PR)',
                      'branch-on-main (linked worktrees share main refs; standalone clones need a sibling checkout with the same origin and tip)']).
 worktree_gc_guards(['dirty tracked or untracked worktrees are never removed',
                     'detached-HEAD worktrees are never removed',
                     'broken worktrees are reported only',
                     'a worktree containing cwd is skipped during --gc',
-                    'branch deletion uses git branch -d (safe delete) only']).
+                    'branch deletion uses git branch -d (safe delete) only',
+                    'a stale worktree that was only READ recently reports as recent-access, not recent']).
+
+% The atime signal requires scan discipline: /home is relatime, so any
+% unguarded content access (ls, stat of $d/.git, git commands) updates a
+% stale worktree's atime and every subsequent run would see the last scan
+% instead of the last real use. The caller stats the atime first, passes it
+% to inspect_dir, and touch -a -d restores it after inspection. Restoring
+% bumps ctime only, which no signal reads.
+invariant(worktree_gc_atime_discipline,
+    'capture atime via stat -c %X BEFORE touching the worktree contents; restore with touch -a -d after inspection; capture-restore is what makes repeated runs and the regression tests stable').
 
 forge_merged_query(forgejo,
     'tea pr list --repo SLUG --state closed -f index,state,head -o json; entries with state == "merged"; -l is login, --lm is limit').

@@ -4,6 +4,9 @@
 # Scans a worktrees root (default ~/git/worktrees). A worktree is a removal
 # candidate when ALL of these hold:
 #   1. stale   — branch tip / worktree dir untouched for --months months
+#                (touch = max of branch tip commit date, worktree mtime, and
+#                access time; the scan itself preserves atime so repeated
+#                runs do not fake activity)
 #   2. merged  — branch tip is an ancestor of origin/<default>, or a merged PR
 #                for the branch exists on the forge (tea for git.starintel.actor,
 #                gh for github.com; results cached under ~/.cache/worktree-gc)
@@ -34,10 +37,11 @@ Usage: worktree-gc [OPTIONS]
 Scan a worktrees root, classify every worktree, and report (or with --gc
 remove) the ones that are safe to garbage collect.
 
-Removal requires: stale (older than --months), merged into the remote default
-branch (git ancestry or a merged forge PR), branch still present on the main
-checkout, and a clean worktree. Dirty, detached-HEAD and broken worktrees are
-always kept.
+Removal requires: stale (older than --months; touch = branch tip commit date,
+worktree mtime, or access time — the scan preserves atime), merged into the
+remote default branch (git ancestry or a merged forge PR), branch still
+present on the main checkout, and a clean worktree. Dirty, detached-HEAD and
+broken worktrees are always kept.
 
 Options:
   --root DIR          worktrees root (default: $WORKTREES_ROOT or ~/git/worktrees)
@@ -231,12 +235,13 @@ fetch_repo() {
   git -C "$repo" fetch --prune origin >/dev/null 2>&1 || true
 }
 
-# Inspect one directory under the root.
+# Inspect one directory under the root. $2 is the directory's access time,
+# captured by the caller BEFORE anything touched the directory contents.
 inspect_dir() {
-  local d="$1" git_common main_repo linked branch tip touch_ts branch_ts_val \
-    age_months norm host slug dirty tracked_dirty untracked ob_tip \
-    default_branch merged_git merged_pr merged on_main on_main_disp \
-    reasons status age_disp sibling
+  local d="$1" atime_ts="$2" git_common main_repo linked branch tip mtime_ts \
+    branch_ts_val touch_ts age_months norm host slug dirty tracked_dirty \
+    untracked ob_tip default_branch merged_git merged_pr merged on_main \
+    on_main_disp reasons status age_disp sibling recent_reason
 
   if [[ ! -e "$d/.git" ]]; then
     COUNT_SKIPPED=$((COUNT_SKIPPED + 1))
@@ -269,14 +274,18 @@ inspect_dir() {
   branch=$(git -C "$d" branch --show-current 2>/dev/null || true)
   tip=$(git -C "$d" rev-parse HEAD 2>/dev/null || true)
 
-  touch_ts=$(stat -c %Y "$d" 2>/dev/null || printf '0')
+  mtime_ts=$(stat -c %Y "$d" 2>/dev/null || printf '0')
   if [[ -n "$branch" ]]; then
     branch_ts_val=$(branch_ts "$main_repo" "$branch")
   else
     branch_ts_val=$(git -C "$d" log -1 --format=%ct HEAD 2>/dev/null || printf '0')
   fi
+  touch_ts="$mtime_ts"
   if [[ "$branch_ts_val" -gt "$touch_ts" ]]; then
     touch_ts="$branch_ts_val"
+  fi
+  if [[ "$atime_ts" -gt "$touch_ts" ]]; then
+    touch_ts="$atime_ts"
   fi
   age_months=$(awk -v a="$NOW" -v b="$touch_ts" 'BEGIN { printf "%.1f", (a - b) / 2629800 }')
   age_disp="${age_months}mo"
@@ -288,10 +297,17 @@ inspect_dir() {
     return 0
   fi
 
-  # Fresh worktree: not a candidate, skip the expensive checks.
+  # Fresh worktree: not a candidate, skip the expensive checks. Distinguish a
+  # genuinely fresh worktree from one that is stale by every other signal but
+  # was merely read recently (access time).
   if [[ "$touch_ts" -gt "$CUTOFF" ]]; then
+    recent_reason="recent"
+    if [[ "$branch_ts_val" -le "$CUTOFF" && "$mtime_ts" -le "$CUTOFF" \
+      && "$atime_ts" -gt "$CUTOFF" ]]; then
+      recent_reason="recent-access"
+    fi
     COUNT_KEEP=$((COUNT_KEEP + 1))
-    add_record KEEP "$d" "$branch" "$age_disp" "-" "-" "recent" "$main_repo" "$linked"
+    add_record KEEP "$d" "$branch" "$age_disp" "-" "-" "$recent_reason" "$main_repo" "$linked"
     return 0
   fi
 
@@ -418,8 +434,14 @@ gc_record() {
 }
 
 # --- run ----------------------------------------------------------------------
+# The access-time signal must survive the scan itself: capture each
+# directory's atime before anything reads its contents, and restore it after
+# inspection. Without the restore, every run would bump all worktrees'
+# atime and the signal would converge to "last scan" instead of "last use".
 while IFS= read -r d; do
-  inspect_dir "$d"
+  atime_ts=$(stat -c %X "$d" 2>/dev/null || printf '0')
+  inspect_dir "$d" "$atime_ts"
+  touch -a -d "@$atime_ts" "$d" 2>/dev/null || true
 done < <(find "$ROOT" -mindepth 1 -maxdepth 1 -type d | LC_ALL=C sort)
 
 SORTED=$(printf '%s\n' "${RECORDS[@]+"${RECORDS[@]}"}" | awk -F'\t' '
