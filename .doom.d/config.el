@@ -842,32 +842,20 @@ strings."
                             :after-creation (lambda (dir)
                                               (nsa/init-git-project dir))))
 
-(defvar nsa/gptel-openrouter-gpt-backend nil
-  "OpenRouter backend exposing GPT Luna, Terra, and Sol.")
-
 (use-package! gptel
   :commands (gptel gptel-add gptel-add-file gptel-abort gptel-menu
-             gptel-complete gptel-send gptel-set-topic)
+             gptel-complete gptel-send gptel-org-set-topic gptel-preset
+             gptel-rewrite)
   :config
-
-  (setq nsa/gptel-openrouter-gpt-backend
-        (gptel-make-openai "OpenRouter GPT"
-          :host "openrouter.ai"
-          :endpoint "/api/v1/chat/completions"
-          :stream t
-          :key (lambda () (nsa/auth-source-get :host "openrouter.ai"))
-          :models '(openai/gpt-5.6-luna
-                    openai/gpt-5.6-terra
-                    openai/gpt-5.6-sol)))
-
-  (setq! gptel-model 'z-ai/glm-5.2
+  ;; Default: GLM Coding Plan (glm-5.4, glm-5.3, glm-5.3-flash).
+  (setq! gptel-model 'glm-5.4
          gptel-backend
-         (gptel-make-openai "OpenRouter GLM"
-           :host "openrouter.ai"
-           :endpoint "/api/v1/chat/completions"
+         (gptel-make-deepseek "z.ai"
+           :host "api.z.ai"
+           :endpoint "/api/coding/paas/v4/chat/completions"
            :stream t
-           :key (lambda () (nsa/auth-source-get :host "openrouter.ai"))
-           :models '(z-ai/glm-5.2))
+           :key (lambda () (nsa/auth-source-get :host "api.z.ai"))
+           :models '(glm-5.4 glm-5.3 glm-5.3-flash))
          gptel-directives
          '(
            (default . "To assist:  Be terse.  Do not offer unprompted advice or clarifications. Speak in specific,
@@ -891,13 +879,34 @@ strings."
            (explainer . "Explain code concepts clearly, but don't write the code for me.")
            (optimizer . "Suggest optimizations and improvements, but let me implement."))
          gptel-default-mode 'org-mode)
+
+  ;; NanoGPT: one OpenAI-compatible aggregator for everything else.
+  (gptel-make-openai "NanoGPT"
+    :host "api.nano-gpt.com"
+    :endpoint "/api/v1/chat/completions"
+    :stream t
+    :key (lambda () (nsa/auth-source-get :host "api.nano-gpt.com"))
+    :models '(z-ai/glm-5.3
+              minimax/minimax-m2.7
+              openai/gpt-6.1-sol))
+
+  ;; OpenRouter keeps the GPT Luna/Terra/Sol family reachable.
+  (gptel-make-openai "OpenRouter GPT"
+    :host "openrouter.ai"
+    :endpoint "/api/v1/chat/completions"
+    :stream t
+    :key (lambda () (nsa/auth-source-get :host "openrouter.ai"))
+    :models '(openai/gpt-5.6-luna
+              openai/gpt-5.6-terra
+              openai/gpt-5.6-sol))
+
   (setf (alist-get 'org-mode gptel-prompt-prefix-alist) "@user\n")
   (setf (alist-get 'org-mode gptel-response-prefix-alist) "@assistant\n"))
 
 (defun ai/todo-chat ()
   "Start a interactive todo chat"
   (interactive)
-  (let ((gptel--system-message (alist-get 'time-boxer gptel-directives)))
+  (let ((gptel-system-prompt (alist-get 'time-boxer gptel-directives)))
     (gptel "*TODO boxer*" nil (ai/todo-list-todos-with-context '(and (or (todo) (todo "STRT" "LOOP" "PROJ")) (ts))) t)))
 
 (use-package! mcp
@@ -933,9 +942,11 @@ strings."
       :desc "Add to gptel" :n "y a" #'gptel-add
       :desc "Abort gptel" :n "y q" #'gptel-abort
       :desc "gptel menu" :n "y Y" #'gptel-menu
+      :desc "gptel preset" :n "y p" #'gptel-preset
+      :desc "gptel rewrite" :n "y r" #'gptel-rewrite
       :desc "gptel complete" :n "y i" #'gptel-complete
       :desc "Send to gptel" :n "y s" #'gptel-send
-      :desc "Set gptel topic" :n "y t" #'gptel-set-topic
+      :desc "Set gptel topic" :n "y t" #'gptel-org-set-topic
       :desc "Desktop Assistant" :n "y d" #'+mcp/desktop-assistant
       :desc "Test MCP filesystem" :n "y m f" #'+mcp/test-filesystem
       :desc "Test MCP MPRIS" :n "y m m" #'+mcp/test-mpris)
