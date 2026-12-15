@@ -55,6 +55,7 @@
     ./vibemon.nix
     ./home-manager-updater.nix
     ./skill-sync.nix
+    ./worktree-gc.nix
     ./nix-gl.nix
   ];
 }
