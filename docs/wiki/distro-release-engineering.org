@@ -116,6 +116,38 @@ move one minor per default cycle.
   (claim → literate implement → =distro verify= evidence → =distro done=).
 - Review/release: follow =.opencode/skills/distro-council=.
 
+* Worktree-first: the primary checkout is read-only
+
+Agents never mutate the primary checkout directly — not the tracker,
+not the KB.  =distro= enforces this itself: every mutating subcommand
+(=feat/bug/triage/sync/claim/done/drop/dep/verify/vote/attack/release=)
+re-execs inside the per-agent worktree — =$GIT_WORKTREE_ROOT/<repo>-distro-<agent>=
+on branch =distro/<agent>= — via the reusable =distro-worktree ensure=
+guard.  Read-only commands (=status=, =next=, =help=) stay put, and
+non-git =DISTRO_ROOT= trees (tests, sandboxes) pass straight through.
+=DISTRO_GUARD=off= is an explicit operator override.
+
+The companion global hook plugin (=agentworktree=) denies direct file
+mutations and mutating shell verbs at primary checkouts for tool
+calls; =distro-worktree= covers what no static classifier can (python
+writes, heredocs).  Together the rule is: *create a worktree, work
+there, ship from there.*
+
+* Shipping: =distro ship=
+
+Run inside the distro worktree once an issue is =done=:
+
+#+begin_example
+distro ship [--yes]
+#+end_example
+
+It refuses at the primary checkout, on =master=/=main=, with a dirty
+tree, or when the branch is behind origin; otherwise it pushes the
+branch, ensures an open forgejo PR for its exact head (=tea=), and
+hands the PR number to =merge-on-green=, which merges only the exact
+verified head after CI and reviews are green (bounded polling,
+exact-head invariant, fail-closed exit codes).
+
 * Deliberate non-goals / related files
 
 - =tasks.org= is the human's personal Emacs command file (babel blocks,

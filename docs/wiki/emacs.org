@@ -129,8 +129,9 @@ For package/module changes:
 #+end_src
 
 Android changes are covered by =.github/workflows/android-emacs.yml= for tangle
-parity, Elisp structure, ERT, and shell validation.  The separate
-=android-emacs-release.yml= exercises the actual Android/Termux packaging path.
+parity, Elisp structure, ERT, and shell validation.  Android/Termux packaging
+builds run manually through =android/build.py=; the paired-build CI wrapper
+was torn down 2026-12-15 (it depended on GitHub-runner-only semantics).
 
 * Durable Org-roam save synchronization
 The canonical integration is [[file:../../.doom.d/autoload/gpt-todos.org][gpt-todos.org]].

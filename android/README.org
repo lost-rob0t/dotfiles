@@ -131,12 +131,18 @@ compatibility boundary for tools that need a normal Linux/glibc userspace.
 * Paired Android Emacs + modern Termux build
 
 The canonical build instructions and implementation are in [[file:build.org][build.org]].
-=../.github/workflows/android-emacs-release.yml= builds native GNU Emacs 30.2
-for arm64, minimum Android API 29, with =--with-shared-user-id=com.termux=.
-It also builds Termux, Termux:API, Termux:Widget, Termux:Boot, Termux:Float,
-Termux:Styling, and Termux:Tasker from their current stable source releases.  The workflow records each source commit in =SOURCE-LOCK.txt=.
-Manual builds, the existing weekly schedule, and =android-emacs-v*= tags use
-the same =build.py= cross-build, signing, and verification entry points.
+=android/build.py= cross-builds native GNU Emacs 30.2 for arm64, minimum
+Android API 29, with =--with-shared-user-id=com.termux=.  It also builds
+Termux, Termux:API, Termux:Widget, Termux:Boot, Termux:Float,
+Termux:Styling, and Termux:Tasker from their current stable source
+releases, recording each source commit in =SOURCE-LOCK.txt=.  Manual
+builds use the same =build.py= cross-build, signing, and verification
+entry points.  (The CI wrapper =android-emacs-release.yml= and its
+autobuild dispatcher were torn down 2026-12-15 by operator decision:
+they assumed GitHub-hosted runner semantics — anonymous
+github.com fetches and GITHUB_REPOSITORY dispatch — that the forgejo
+act runner cannot provide, so every scheduled run failed in its
+checkout step.)
 
 Normal builds require the repository secrets =STAR_ANDROID_KEYSTORE_B64= and
 =STAR_ANDROID_KEYSTORE_PASSWORD= for one persistent private signing identity.

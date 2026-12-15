@@ -45,7 +45,6 @@ second version database.
 * Canonical implementation
 
 - [[file:../../android/build.org][android/build.org]] owns =android/build.py= and the package/signing verification gate.
-- [[file:../../.github/workflows/android-emacs-release.yml][android-emacs-release.yml]] resolves upstream release refs, clones sources, builds every APK, signs the family, verifies it, and publishes bundles.
 - [[file:../../android/tests/test_termux_build.py][android/tests/test_termux_build.py]] checks the package family, manifest parser, signing behavior, and literate/generated parity.
 - [[file:../../bootstrap-termux.org][bootstrap-termux.org]] owns the Termux userspace/bootstrap after the APK family is installed.
 - [[file:../../scripts/termux-remote.org][scripts/termux-remote.org]] owns the remote GUI, Agent Zero tunnel, and extra Termux:Widget shortcuts.

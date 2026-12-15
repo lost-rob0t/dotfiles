@@ -16,18 +16,40 @@
 
 :- dynamic user:distro_root/1.
 
+% ISSUE-0003: the same checkout reached through a symlink must have ONE
+% engine identity, else the engine reports a different distro_root (and
+% epoch bookkeeping diverges) depending on the entry path.  bash keeps
+% symlink components and this loader derives the root from the load
+% path, so canonicalize best-effort with realpath(1); fall back to the
+% input when realpath is unavailable (sandboxes, containers).
+canonical_path(Path, Canonical) :-
+    catch(
+        setup_call_cleanup(
+            process_create(path(realpath), [Path], [stdout(pipe(Out)), process(PID)]),
+            read_line_to_string(Out, Line),
+            ( close(Out), process_wait(PID, _) )
+        ),
+        _,
+        fail),
+    dif(Line, end_of_file),
+    !,
+    atom_string(Canonical, Line).
+canonical_path(Path, Path).
+
 :- prolog_load_context(directory, Dir),
    (getenv('DISTRO_ROOT', EnvRoot) ->
-        Root = EnvRoot
+        Raw = EnvRoot
     ;   atomics_to_string([Dir, '/../..'], Rel),
-        absolute_file_name(Rel, Root, [file_type(directory)])),
+        absolute_file_name(Rel, Raw, [file_type(directory)])),
+   canonical_path(Raw, Root),
    assertz(user:distro_root(Root)),
    working_directory(_, Dir),
    maplist(consult, ['../config', 'model', 'version', 'gates', 'report']).
 
 set_distro_root(Root) :-
     retractall(user:distro_root(_)),
-    assertz(user:distro_root(Root)),
+    canonical_path(Root, Canonical),
+    assertz(user:distro_root(Canonical)),
     load_distro_state.
 
 state_file('facts.pl').
