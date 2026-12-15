@@ -551,7 +551,10 @@ cmd_ship() {
   mog_args=()
   [[ -n "$mog_host" ]] && mog_args+=(--host "$mog_host")
   [[ -n "$mog_repo" ]] && mog_args+=(--repo "$mog_repo")
-  "$merge_bin" "${mog_args[@]}" "$pr"
+  # This repo's CI battery runs ~80 minutes; the merge-on-green default
+  # budget is 30.  Forward operator tuning (e.g. --max-wait 7200).
+  read -r -a mog_extra <<< "${DISTRO_MERGE_ON_GREEN_ARGS:-}"
+  "$merge_bin" "${mog_args[@]}" "${mog_extra[@]}" "$pr"
 }
 
 cmd_help() {
