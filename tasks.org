@@ -9,6 +9,21 @@ home-manager switch --flake .#unseen@flake
 nixos-rebuild switch --flake .#flake
 #+end_src
 
+#+Name: Update zara stack (checkout to master, bump pin, switch, restart)
+#+begin_src sh :async :results output
+~/.config/opencode/skills/zara-deploy/scripts/zara-deploy deploy
+#+end_src
+
+#+Name: Zara deploy status
+#+begin_src sh :async :results output
+~/.config/opencode/skills/zara-deploy/scripts/zara-deploy status
+#+end_src
+
+#+Name: Revert zara stack (restore last-good pin)
+#+begin_src sh :async :results output
+~/.config/opencode/skills/zara-deploy/scripts/zara-deploy revert
+#+end_src
+
 
 * (Ma)Git AI sir
 #+Name: ai/git-stash

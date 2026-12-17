@@ -29,6 +29,44 @@ zara_deployment_state(active, date(2026, 11, 17),
 %% 0.5.4/versionCode 12, unified release signing; #641 runner env CI fix);
 %% other lock inputs preserved (only zara node changed); services restarted
 %% healthy after clearing two stale manual instances (see trap below).
+
+%% Deployed 2026-12-17 on flake host (verified, gen209, zarathushtra-full
+%% dpz5cd68): flake input zara pin bumped 6c9bc7fdf -> 61ead63d6 (operator
+%% batch #647-#661: Prolog slash commands + /goal, background runs, subagents
+%% with deny-by-default child tool policy, reasoning stream, transcript
+%% expansion); server, pair, desktop, wake all active; 6060 listening; new
+%% [BackgroundRuns] seam visible in server journal at startup.
+%%
+%% New reusable deploy path: global skill zara-deploy (skills input ->
+%% 05f984b6) whose script records last-good revert points and automates
+%% checkout ff-update -> flake.nix rev pin bump -> lock refresh ->
+%% home-manager switch -> trap-aware restart -> unit/port verification.
+%% Invokable blocks added to ~/.dotfiles/tasks.org (deploy/status/revert).
+%% Revert point for this deploy: pin 6c9bc7fdf, binary dz1i13xm (gen205),
+%% stored in ~/.local/state/zara-deploy/last-good.json; `zara-deploy revert`.
+%%
+%% Forgejo outage during deploy (git.starintel.actor unreachable on ssh:22
+%% and https:443): `nix flake update <input>` failed, so both changed nodes
+%% (zara, skills) were locked from LOCAL checkouts via
+%% `nix flake lock ~/.dotfiles --override-input <name>
+%% git+file://<checkout>?rev=<sha>`; locked.url is file:// until re-resolved.
+%% FOLLOW-UP when forgejo returns: in ~/.dotfiles run
+%% `nix flake update zara && nix flake update skills` to restore canonical
+%% locked provenance, then push (origin was down at deploy time; commits go
+%% to the github mirror per outage policy). Editing the flake.nix rev AFTER
+%% seeding the lock makes the node stale (original != declaration) - re-run
+%% the override after the flake.nix edit, which the zara-deploy refresh_lock
+%% fallback now does automatically.
+%%
+%% zara-pair.service failed once during HM activation (upstream #644 again);
+%% zara-deploy restart-after-control-socket recovered it. Pre-existing failed
+%% units at switch time (unrelated): farm-night-batch.service,
+%% home-manager-updater.service. Skills flake.nix skill set is an explicit
+%% allowlist: a new skills/<name>/ dir is NOT installed until registered in
+%% the skills flake (cost one extra switch to discover).
+zara_deployment_state(active, date(2026, 12, 17),
+    [zara-server, zara-pair, zara-wake, zara-desktop],
+    execstart(dpz5cd68zarathushtra_full, remote_tcp_6060_securitydir)).
 zara_deployment_state(active, date(2026, 12, 16),
     [zara-server, zara-pair, zara-wake, zara-desktop],
     execstart(dz1i13xmzarathushtra_full, remote_tcp_6060_securitydir)).
