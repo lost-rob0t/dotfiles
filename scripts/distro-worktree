@@ -91,7 +91,12 @@ if [[ -z "$base" ]]; then
 fi
 
 mkdir -p "$wt_root"
-if git -C "$primary" worktree list --porcelain | grep -qxF "worktree $wt"; then
+# grep -q exits on first match; under pipefail git then dies with SIGPIPE
+# (exit 141) and the pipeline reads as failed even though the worktree IS
+# registered -- with a large worktree farm the race fires consistently
+# (ISSUE-0022).  Read the whole stream instead: grep WITHOUT -q, discard
+# output, let the exit status carry the match.
+if git -C "$primary" worktree list --porcelain | grep -xF "worktree $wt" >/dev/null; then
   : # reuse
 elif [[ -e "$wt" ]]; then
   die "$wt exists but is not a registered worktree (stale directory); remove it or set GIT_WORKTREE_ROOT"
@@ -107,7 +112,7 @@ else
     git -C "$primary" worktree add -b "$branch" -- "$wt" "$base" >/dev/null
   fi
 fi
-git -C "$primary" worktree list --porcelain | grep -qxF "worktree $wt" \
+git -C "$primary" worktree list --porcelain | grep -xF "worktree $wt" >/dev/null \
   || die "worktree $wt was not registered; refusing to continue"
 
 [[ "$mode" == "path" ]] && { printf '%s\n' "$wt"; exit 0; }
