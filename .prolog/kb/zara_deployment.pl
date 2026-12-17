@@ -51,6 +51,10 @@ zara_deployment_state(active, date(2026, 12, 16),
 %%    cmdline), TERM the orphan, restart the unit.
 %% Detection heuristic for both: pre-switch pid + store env in the lock/
 %% socket owner cmdline, socket mtime predating the switch.
+%% Also seen twice on 2026-12-16: a no-delta `home-manager switch` re-run
+%% stopped zara-desktop.service without starting it again (clean stop, no
+%% start line in the unit journal); a manual `systemctl --user start
+%% zara-desktop.service` restores it. Check desktop after every switch.
 zara_deployment_trap(stale_manual_instance_takeover,
     'operator-launched zara.server / zara.desktop.app processes from older
      envs survive unit restarts: the lock owner crashes the new server with
