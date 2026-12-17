@@ -1,0 +1,484 @@
+#!/usr/bin/env bash
+# worktree-gc — report (and optionally remove) stale merged worktrees.
+#
+# Scans a worktrees root (default ~/git/worktrees). A worktree is a removal
+# candidate when ALL of these hold:
+#   1. stale   — branch tip / worktree dir untouched for --months months
+#                (touch = max of branch tip commit date, worktree mtime, and
+#                access time; the scan itself preserves atime so repeated
+#                runs do not fake activity)
+#   2. merged  — branch tip is an ancestor of origin/<default>, or a merged PR
+#                for the branch exists on the forge (tea for git.starintel.actor,
+#                gh for github.com; results cached under ~/.cache/worktree-gc)
+#   3. on-main — the branch and its commits still live on the main checkout:
+#                linked worktrees share the main repo's object DB and refs;
+#                standalone clones need a sibling checkout with the same
+#                origin and branch tip.
+#
+# Never removes a dirty worktree, a detached-HEAD worktree, or a broken one.
+# Default action is a report; --gc performs the removals.
+set -euo pipefail
+
+ROOT="${WORKTREES_ROOT:-$HOME/git/worktrees}"
+MONTHS=3
+CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/worktree-gc"
+CACHE_TTL_DAYS=7
+SCAN_ROOTS="${WORKTREES_GC_SCAN_ROOTS:-$HOME/git:$HOME/Documents/Projects:$HOME/Documents/AI:$HOME/starintel:$HOME/share:$HOME/.dotfiles}"
+DO_GC=0
+DO_FETCH=0
+DO_FORGE=1
+DO_JSON=0
+TAB=$'\t'
+
+usage() {
+  cat <<'EOF'
+Usage: worktree-gc [OPTIONS]
+
+Scan a worktrees root, classify every worktree, and report (or with --gc
+remove) the ones that are safe to garbage collect.
+
+Removal requires: stale (older than --months; touch = branch tip commit date,
+worktree mtime, or access time — the scan preserves atime), merged into the
+remote default branch (git ancestry or a merged forge PR), branch still
+present on the main checkout, and a clean worktree. Dirty, detached-HEAD and
+broken worktrees are always kept.
+
+Options:
+  --root DIR          worktrees root (default: $WORKTREES_ROOT or ~/git/worktrees)
+  --months N          staleness threshold in months (default: 3)
+  --gc                remove candidates (git worktree remove + branch -d)
+  --fetch             git fetch --prune origin per main repo before checks
+  --no-forge          skip forge PR checks (local git analysis only)
+  --cache-ttl-days N  forge cache TTL in days (default: 7)
+  --json              machine-readable output
+  -h, --help          this help
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --root) ROOT="$2"; shift 2 ;;
+    --months) MONTHS="$2"; shift 2 ;;
+    --cache-ttl-days) CACHE_TTL_DAYS="$2"; shift 2 ;;
+    --gc) DO_GC=1; shift ;;
+    --fetch) DO_FETCH=1; shift ;;
+    --no-forge) DO_FORGE=0; shift ;;
+    --json) DO_JSON=1; shift ;;
+    -h | --help) usage; exit 0 ;;
+    *) printf 'worktree-gc: unknown option %s\n' "$1" >&2; usage >&2; exit 1 ;;
+  esac
+done
+
+die() {
+  printf 'worktree-gc: %s\n' "$*" >&2
+  exit 1
+}
+
+[[ -d "$ROOT" ]] || die "worktrees root not found: $ROOT"
+
+CUTOFF=$(date -d "$MONTHS months ago" +%s)
+NOW=$(date +%s)
+CUR_DIR=$(pwd -P)
+
+# --- per-run caches ---------------------------------------------------------
+declare -A REPO_BRANCH_TS        # "<repo>|<branch>" -> committer date of tip
+declare -A REPO_BRANCH_TIP       # "<repo>|<branch>" -> branch tip object name
+declare -A REPO_BRANCH_MAP_LOADED
+declare -A ORIGIN2MAIN           # normalized origin -> sibling main checkout
+declare -A DEFAULT_BRANCH        # "<repo>" -> remote default branch name
+declare -A FETCHED
+
+join_ts() {
+  local IFS="$TAB"
+  printf '%s' "$*"
+}
+
+add_record() {
+  RECORDS+=("$(join_ts "$@")")
+}
+
+# Normalize an origin URL to "host/owner/repo".
+normalize_origin() {
+  printf '%s' "$1" | sed -E \
+    -e 's#^[a-zA-Z]+://##' \
+    -e 's#^[^/@]*@##' \
+    -e 's#\.git$##' \
+    -e 's#:([0-9]+)/#/#' \
+    -e 's#:#/#'
+}
+
+# Branch metadata for a repository, loaded once per repo.
+load_branch_map() {
+  local repo="$1" ref ts tip
+  [[ -n "${REPO_BRANCH_MAP_LOADED[$repo]+x}" ]] && return 0
+  REPO_BRANCH_MAP_LOADED["$repo"]=1
+  while read -r ref ts tip; do
+    REPO_BRANCH_TS["${repo}|${ref}"]="$ts"
+    REPO_BRANCH_TIP["${repo}|${ref}"]="$tip"
+  done < <(git -C "$repo" for-each-ref \
+    --format='%(refname:short) %(committerdate:unix) %(objectname)' refs/heads 2>/dev/null || true)
+}
+
+branch_ts() {
+  local repo="$1" branch="$2"
+  load_branch_map "$repo"
+  printf '%s' "${REPO_BRANCH_TS[${repo}|${branch}]:-0}"
+}
+
+branch_tip_in() {
+  local repo="$1" branch="$2"
+  load_branch_map "$repo"
+  printf '%s' "${REPO_BRANCH_TIP[${repo}|${branch}]:-}"
+}
+
+remote_default_branch() {
+  local repo="$1" cand
+  if [[ -n "${DEFAULT_BRANCH[$repo]+x}" ]]; then
+    printf '%s' "${DEFAULT_BRANCH[$repo]}"
+    return 0
+  fi
+  cand=$(git -C "$repo" symbolic-ref -q --short refs/remotes/origin/HEAD 2>/dev/null | sed 's#^origin/##' || true)
+  if [[ -z "$cand" ]]; then
+    for cand in main master; do
+      if git -C "$repo" rev-parse -q --verify "refs/remotes/origin/$cand" >/dev/null 2>&1; then
+        break
+      fi
+    done
+  fi
+  DEFAULT_BRANCH["$repo"]="$cand"
+  printf '%s' "$cand"
+}
+
+# Sibling main checkout for a standalone clone, matched by normalized origin.
+find_main_checkout() {
+  local norm="$1" root dir ourl
+  if [[ -n "${ORIGIN2MAIN[$norm]+x}" ]]; then
+    printf '%s' "${ORIGIN2MAIN[$norm]}"
+    return 0
+  fi
+  local -a roots
+  IFS=":" read -r -a roots <<<"$SCAN_ROOTS"
+  for root in "${roots[@]}"; do
+    [[ -d "$root" ]] || continue
+    for dir in "$root"/*/ "$root"/.[!.]*/; do
+      [[ -d "$dir/.git" ]] || continue
+      ourl=$(git -C "$dir" remote get-url origin 2>/dev/null || true)
+      [[ -n "$ourl" ]] || continue
+      if [[ "$(normalize_origin "$ourl")" == "$norm" ]]; then
+        ORIGIN2MAIN["$norm"]="${dir%/}"
+        printf '%s' "${dir%/}"
+        return 0
+      fi
+    done
+  done
+  ORIGIN2MAIN["$norm"]=""
+  printf ''
+}
+
+# --- forge merged-PR lookups (disk-cached) ----------------------------------
+cache_file() {
+  printf '%s/%s-%s.json' "$CACHE_DIR" "$1" "$(printf '%s' "$2" | tr '/' '_')"
+}
+
+tea_merged_branches() {
+  local slug="$1" page=1 batch out=""
+  while [[ "$page" -le 8 ]]; do
+    batch=$(tea pr list --repo "$slug" --state closed --lm 50 -p "$page" \
+      -f index,state,head -o json 2>/dev/null \
+      | jq -r '.[] | select(.state == "merged") | .head' 2>/dev/null || true)
+    [[ -z "$batch" ]] && break
+    out+="${batch}"$'\n'
+    page=$((page + 1))
+  done
+  printf '%s' "$out"
+}
+
+# Print "true"/"false": does the branch have a merged PR on the forge?
+forge_pr_merged() {
+  local host="$1" slug="$2" branch="$3" f branches
+  f=$(cache_file "$host" "$slug")
+  if [[ -f "$f" ]] \
+    && jq -e --argjson ttl "$((CACHE_TTL_DAYS * 86400))" '(now - .ts) < $ttl' "$f" >/dev/null 2>&1; then
+    jq -r --arg b "$branch" '.merged | index($b) != null' "$f" 2>/dev/null
+    return 0
+  fi
+  if [[ "$host" == "git.starintel.actor" ]]; then
+    branches=$(tea_merged_branches "$slug")
+  elif [[ "$host" == "github.com" ]]; then
+    branches=$(gh pr list -R "$slug" --state merged --limit 200 \
+      --json headRefName --jq '.[].headRefName' 2>/dev/null || true)
+  else
+    printf 'false'
+    return 0
+  fi
+  mkdir -p "$CACHE_DIR"
+  printf '%s' "$branches" | jq -R . \
+    | jq -s '{ts: (now | floor), merged: (map(select(length > 0)))}' >"$f" 2>/dev/null || true
+  jq -r --arg b "$branch" '.merged | index($b) != null' "$f" 2>/dev/null || printf 'false'
+}
+
+# --- record collection -------------------------------------------------------
+# Record fields (tab separated):
+# status, path, branch, age, merged, on_main, reasons, main_repo, linked
+RECORDS=()
+COUNT_REMOVE=0
+COUNT_KEEP=0
+COUNT_MAYBE=0
+COUNT_BROKEN=0
+COUNT_SKIPPED=0
+
+fetch_repo() {
+  local repo="$1"
+  [[ "$DO_FETCH" -eq 1 ]] || return 0
+  [[ -n "${FETCHED[$repo]+x}" ]] && return 0
+  FETCHED["$repo"]=1
+  git -C "$repo" fetch --prune origin >/dev/null 2>&1 || true
+}
+
+# Inspect one directory under the root. $2 is the directory's access time,
+# captured by the caller BEFORE anything touched the directory contents.
+inspect_dir() {
+  local d="$1" atime_ts="$2" git_common main_repo linked branch tip mtime_ts \
+    branch_ts_val touch_ts age_months norm host slug dirty tracked_dirty \
+    untracked ob_tip default_branch merged_git merged_pr merged on_main \
+    on_main_disp reasons status age_disp sibling recent_reason
+
+  if [[ ! -e "$d/.git" ]]; then
+    COUNT_SKIPPED=$((COUNT_SKIPPED + 1))
+    return 0
+  fi
+
+  if ! git_common=$(git -C "$d" rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    COUNT_BROKEN=$((COUNT_BROKEN + 1))
+    add_record BROKEN "$d" "-" "-" "-" "-" "broken-git-metadata" "-" "-"
+    return 0
+  fi
+
+  if [[ "$(basename "$git_common")" == ".git" ]]; then
+    main_repo=$(dirname "$git_common")
+  else
+    main_repo="$git_common" # bare-ish common dir; git ops still work
+  fi
+  if [[ -f "$d/.git" ]]; then
+    linked=1
+  else
+    linked=0
+  fi
+
+  if [[ "$linked" -eq 1 && ! -d "$main_repo" ]]; then
+    COUNT_BROKEN=$((COUNT_BROKEN + 1))
+    add_record BROKEN "$d" "-" "-" "-" "-" "main-checkout-missing" "-" "-"
+    return 0
+  fi
+
+  branch=$(git -C "$d" branch --show-current 2>/dev/null || true)
+  tip=$(git -C "$d" rev-parse HEAD 2>/dev/null || true)
+
+  mtime_ts=$(stat -c %Y "$d" 2>/dev/null || printf '0')
+  if [[ -n "$branch" ]]; then
+    branch_ts_val=$(branch_ts "$main_repo" "$branch")
+  else
+    branch_ts_val=$(git -C "$d" log -1 --format=%ct HEAD 2>/dev/null || printf '0')
+  fi
+  touch_ts="$mtime_ts"
+  if [[ "$branch_ts_val" -gt "$touch_ts" ]]; then
+    touch_ts="$branch_ts_val"
+  fi
+  if [[ "$atime_ts" -gt "$touch_ts" ]]; then
+    touch_ts="$atime_ts"
+  fi
+  age_months=$(awk -v a="$NOW" -v b="$touch_ts" 'BEGIN { printf "%.1f", (a - b) / 2629800 }')
+  age_disp="${age_months}mo"
+
+  # Detached HEAD: never a gc candidate, report and move on.
+  if [[ -z "$branch" ]]; then
+    COUNT_KEEP=$((COUNT_KEEP + 1))
+    add_record KEEP "$d" "(detached)" "$age_disp" "-" "-" "detached-head" "$main_repo" "$linked"
+    return 0
+  fi
+
+  # Fresh worktree: not a candidate, skip the expensive checks. Distinguish a
+  # genuinely fresh worktree from one that is stale by every other signal but
+  # was merely read recently (access time).
+  if [[ "$touch_ts" -gt "$CUTOFF" ]]; then
+    recent_reason="recent"
+    if [[ "$branch_ts_val" -le "$CUTOFF" && "$mtime_ts" -le "$CUTOFF" \
+      && "$atime_ts" -gt "$CUTOFF" ]]; then
+      recent_reason="recent-access"
+    fi
+    COUNT_KEEP=$((COUNT_KEEP + 1))
+    add_record KEEP "$d" "$branch" "$age_disp" "-" "-" "$recent_reason" "$main_repo" "$linked"
+    return 0
+  fi
+
+  # Stale path: full analysis.
+  fetch_repo "$main_repo"
+
+  tracked_dirty=$(git -C "$d" status --porcelain -uno 2>/dev/null | head -1 || true)
+  untracked=$(git -C "$d" ls-files --others --exclude-standard 2>/dev/null | head -1 || true)
+  if [[ -n "$tracked_dirty" ]]; then
+    dirty=1
+  elif [[ -n "$untracked" ]]; then
+    dirty=2
+  else
+    dirty=0
+  fi
+
+  norm=$(normalize_origin "$(git -C "$d" remote get-url origin 2>/dev/null || printf '')")
+  host="${norm%%/*}"
+  slug="${norm#*/}"
+  [[ "$norm" == "$slug" ]] && slug=""
+
+  ob_tip=$(git -C "$main_repo" rev-parse -q --verify "refs/remotes/origin/$branch" 2>/dev/null || true)
+  default_branch=$(remote_default_branch "$main_repo")
+
+  merged_git=0
+  if [[ -n "$default_branch" ]] \
+    && git -C "$main_repo" merge-base --is-ancestor "$tip" "origin/$default_branch" 2>/dev/null; then
+    merged_git=1
+  fi
+
+  merged_pr=0
+  if [[ "$DO_FORGE" -eq 1 && -n "$slug" ]]; then
+    if [[ "$(forge_pr_merged "$host" "$slug" "$branch")" == "true" ]]; then
+      merged_pr=1
+    fi
+  fi
+
+  on_main=0
+  if [[ "$linked" -eq 1 ]]; then
+    [[ "$(branch_tip_in "$main_repo" "$branch")" == "$tip" ]] && on_main=1
+  else
+    sibling=$(find_main_checkout "$norm")
+    if [[ -n "$sibling" && "$(branch_tip_in "$sibling" "$branch")" == "$tip" ]]; then
+      on_main=1
+    fi
+  fi
+
+  merged="no"
+  if [[ "$merged_git" -eq 1 && "$merged_pr" -eq 1 ]]; then
+    merged="ancestor+pr"
+  elif [[ "$merged_git" -eq 1 ]]; then
+    merged="ancestor"
+  elif [[ "$merged_pr" -eq 1 ]]; then
+    merged="pr"
+    [[ -z "$ob_tip" ]] && merged="pr(branch-deleted)"
+  fi
+  if [[ "$on_main" -eq 1 ]]; then
+    on_main_disp="yes"
+  else
+    on_main_disp="no"
+  fi
+
+  reasons=""
+  if [[ "$dirty" -eq 1 ]]; then
+    reasons="dirty(tracked)"
+  elif [[ "$dirty" -eq 2 ]]; then
+    reasons="dirty(untracked)"
+  fi
+  if [[ -z "$ob_tip" && "$merged_git" -eq 0 && "$merged_pr" -eq 0 ]]; then
+    reasons="${reasons:+${reasons};}unpushed"
+  fi
+  if [[ "$merged_git" -eq 0 && "$merged_pr" -eq 0 ]]; then
+    reasons="${reasons:+${reasons};}not-merged"
+  fi
+  if [[ "$on_main" -eq 0 ]]; then
+    if [[ "$linked" -eq 0 && -z "$(find_main_checkout "$norm")" ]]; then
+      reasons="${reasons:+${reasons};}no-main-checkout"
+    else
+      reasons="${reasons:+${reasons};}branch-not-on-main"
+    fi
+  fi
+
+  if [[ "$dirty" -gt 0 ]]; then
+    status="KEEP"
+    COUNT_KEEP=$((COUNT_KEEP + 1))
+  elif [[ "$merged_git" -eq 1 && "$on_main" -eq 1 ]]; then
+    status="REMOVE"
+    COUNT_REMOVE=$((COUNT_REMOVE + 1))
+  elif [[ "$merged_pr" -eq 1 ]]; then
+    status="MAYBE"
+    COUNT_MAYBE=$((COUNT_MAYBE + 1))
+  else
+    status="KEEP"
+    COUNT_KEEP=$((COUNT_KEEP + 1))
+  fi
+
+  add_record "$status" "$d" "$branch" "$age_disp" "$merged" "$on_main_disp" \
+    "${reasons:--}" "$main_repo" "$linked"
+}
+
+# --- actions ------------------------------------------------------------------
+gc_record() {
+  local rec="$1" status path branch main_repo linked
+  IFS="$TAB" read -r status path branch _ _ _ _ main_repo linked <<<"$rec"
+  if [[ "$path" == "$CUR_DIR" || "$CUR_DIR" == "$path"/* ]]; then
+    printf 'SKIP (cwd inside): %s\n' "$path"
+    return 0
+  fi
+  if [[ "$linked" -eq 1 ]]; then
+    if ! git -C "$main_repo" worktree remove "$path"; then
+      printf 'FAILED worktree remove: %s\n' "$path"
+      return 0
+    fi
+    if ! git -C "$main_repo" branch -d "$branch" 2>&1; then
+      printf 'kept branch %s (not safely deletable)\n' "$branch"
+    fi
+    git -C "$main_repo" worktree prune -v >/dev/null 2>&1 || true
+  else
+    # Standalone clone: the guards (clean, stale, merged, branch on a sibling
+    # checkout with the same tip) were checked before the REMOVE verdict.
+    rm -rf "$path"
+  fi
+  printf 'removed: %s\n' "$path"
+}
+
+# --- run ----------------------------------------------------------------------
+# The access-time signal must survive the scan itself: capture each
+# directory's atime before anything reads its contents, and restore it after
+# inspection. Without the restore, every run would bump all worktrees'
+# atime and the signal would converge to "last scan" instead of "last use".
+while IFS= read -r d; do
+  atime_ts=$(stat -c %X "$d" 2>/dev/null || printf '0')
+  inspect_dir "$d" "$atime_ts"
+  touch -a -d "@$atime_ts" "$d" 2>/dev/null || true
+done < <(find "$ROOT" -mindepth 1 -maxdepth 1 -type d | LC_ALL=C sort)
+
+SORTED=$(printf '%s\n' "${RECORDS[@]+"${RECORDS[@]}"}" | awk -F'\t' '
+  { r = ($1 == "REMOVE") ? 0 : ($1 == "MAYBE") ? 1 : ($1 == "BROKEN") ? 3 : 2; print r "\t" $0 }' \
+  | LC_ALL=C sort -t"$TAB" -k1,1n -k2,2 | cut -f2-)
+
+if [[ "$DO_JSON" -eq 1 ]]; then
+  printf '%s\n' "$SORTED" | jq -R -s \
+    'split("\n") | map(select(length > 0) | split("\t")) | map({
+        status: .[0], path: .[1], branch: .[2], age_months: .[3],
+        merged: .[4], on_main: .[5], reasons: .[6], main_repo: .[7]
+      })'
+  exit 0
+fi
+
+printf 'worktree-gc: root=%s months=%s forge=%s fetch=%s\n\n' \
+  "$ROOT" "$MONTHS" "$DO_FORGE" "$DO_FETCH"
+
+while IFS= read -r rec; do
+  [[ -z "$rec" ]] && continue
+  IFS="$TAB" read -r -a f <<<"$rec"
+  printf '%-6s %-50s %-26s %-8s %-32s %-4s %s\n' \
+    "${f[0]}" "$(basename "${f[1]}")" "${f[2]}" "${f[3]}" "${f[4]}" "${f[5]}" "${f[6]}"
+done <<<"$SORTED"
+
+printf '\nsummary: %s remove, %s maybe (pr-merged only), %s keep, %s broken, %s skipped non-git\n' \
+  "$COUNT_REMOVE" "$COUNT_MAYBE" "$COUNT_KEEP" "$COUNT_BROKEN" "$COUNT_SKIPPED"
+if [[ "$COUNT_REMOVE" -gt 0 && "$DO_GC" -eq 0 ]]; then
+  printf 're-run with --gc to remove the candidates\n'
+fi
+
+if [[ "$DO_GC" -eq 1 ]]; then
+  printf '\n'
+  while IFS= read -r rec; do
+    [[ -z "$rec" ]] && continue
+    if [[ "$(printf '%s' "$rec" | cut -f1)" == "REMOVE" ]]; then
+      gc_record "$rec"
+    fi
+  done <<<"$SORTED"
+fi

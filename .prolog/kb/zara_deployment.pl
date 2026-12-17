@@ -22,6 +22,48 @@ zara_deployment_trap(systemd_dropin_execstart_override,
 zara_deployment_state(active, date(2026, 11, 17),
     [zara-server, zara-pair, zara-wake, zara-desktop],
     execstart(k1hmv0w5zarathushtra_full, remote_tcp_6060_securitydir)).
+
+%% Deployed 2026-12-16 on flake host (verified, gen205, zarathushtra-full
+%% dz1i13xm): flake input zara pin bumped d9ed7f769 -> 6c9bc7fdf (#639
+%% wire-floor: ZARA/1 v3 negotiation + oldest-client decode gate, release
+%% 0.5.4/versionCode 12, unified release signing; #641 runner env CI fix);
+%% other lock inputs preserved (only zara node changed); services restarted
+%% healthy after clearing two stale manual instances (see trap below).
+zara_deployment_state(active, date(2026, 12, 16),
+    [zara-server, zara-pair, zara-wake, zara-desktop],
+    execstart(dz1i13xmzarathushtra_full, remote_tcp_6060_securitydir)).
+
+%% Trap (verified 2026-12-16, two distinct stale-instance failure modes after
+%% operator-launched pre-pin processes survived unit restarts):
+%% 1. lock takeover: a manually launched zara.server from an older env keeps
+%%    /run/user/1000/zarathushtra/zara-server.lock; every post-switch unit
+%%    start fails exit 2 "another zara-server owns the lock" and systemd
+%%    shows activating (auto-restart) while the STALE instance keeps serving
+%%    6060 (clients appear connected but the declarative server is down).
+%%    Fix: stop unit, TERM the stale pid (cmdline python -m zara.server),
+%%    start unit, then restart pair after zara-control.sock appears.
+%% 2. desktop single-instance takeover: zara-desktop relays
+%%    DesktopControlAlreadyRunning to a live owner of
+%%    zara-desktop-control.sock and exits 0 (Result=success, no restart).
+%%    An orphaned manual `python -m zara.desktop.app` therefore makes the
+%%    systemd unit look permanently inactive-but-clean. Probe with
+%%    `ss -xlp | grep zara-desktop-control` (ps grep misses the dot-form
+%%    cmdline), TERM the orphan, restart the unit.
+%% Detection heuristic for both: pre-switch pid + store env in the lock/
+%% socket owner cmdline, socket mtime predating the switch.
+%% Also seen twice on 2026-12-16: a no-delta `home-manager switch` re-run
+%% stopped zara-desktop.service without starting it again (clean stop, no
+%% start line in the unit journal); a manual `systemctl --user start
+%% zara-desktop.service` restores it. Check desktop after every switch.
+zara_deployment_trap(stale_manual_instance_takeover,
+    'operator-launched zara.server / zara.desktop.app processes from older
+     envs survive unit restarts: the lock owner crashes the new server with
+     exit 2, the control-socket owner makes every new desktop exit 0 via the
+     already-running relay; kill the stale pids before judging a new pin').
+
+%% Upstream issues filed 2026-12-16 from this session (zara @ 6c9bc7fdf).
+zara_upstream_issue(644, pair_startup_race, 'zara-pair.service hard-fails when activated before zara-server creates the control socket; 5 occurrences across 2026-12-15/16 switches; needs retry/backoff or After= ordering').
+zara_upstream_issue(645, desktop_relay_inactive, 'zara-desktop relay-exit 0 to an orphaned control-socket owner leaves the systemd unit inactive (Restart=on-failure cannot recover); operator-launched python -m zara.desktop.app shares the default runtime dir').
 zara_server_degraded_scope(llm_credentials_only,
     'OPENROUTER_API_KEY not wired into server unit env; voice+Prolog unaffected').
 

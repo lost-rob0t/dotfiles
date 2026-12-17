@@ -1,6 +1,6 @@
 %% doom_gptel_backends.pl -- gptel backend topology in .doom.d/config.org.
-%% Verified 2026-12-14 during ISSUE-0019 (branch feat/gptel-zai-coding-nanogpt,
-%% PR 380); evidence: scripts/check-literate-sync green, byte-compile green.
+%% Verified 2026-12-14 during the gptel modernization (branch
+%% feat/gptel-zai-coding-nanogpt, PR 380); evidence: scripts/check-literate-sync green, byte-compile green.
 
 %% gptel tracks upstream master via (unpin! gptel) in packages.org.  As of
 %% 0.9.9.6 (2026-09-06) the modern surface is: presets (gptel-make-preset,
