@@ -403,13 +403,13 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1796869550,
-        "narHash": "sha256-+vfFd9O8PEnB6PnC4TF4m7s6OVVs1xX3K+GyP8+tLEE=",
+        "lastModified": 1797531821,
+        "narHash": "sha256-OdL5f08KD57Gw0rJKGnNoJzLlF8Ahcb/VIh+jeU+AoU=",
         "ref": "refs/heads/main",
-        "rev": "1a9a67dfcc7ee3e1190615077ff6e65b783033dc",
-        "revCount": 126,
+        "rev": "05f984b60e37a49365d540f20e67dd0691779cab",
+        "revCount": 130,
         "type": "git",
-        "url": "https://git.starintel.actor/nsaspy/skills"
+        "url": "file:///home/unseen/Documents/AI/skills"
       },
       "original": {
         "type": "git",
@@ -517,17 +517,17 @@
         "prolog-rlm": "prolog-rlm_2"
       },
       "locked": {
-        "lastModified": 1797449527,
-        "narHash": "sha256-Kj0ZMqs3p+r6ZuaruqXh3qdNF5LElwZicyQ9LK/KqW4=",
-        "ref": "master",
-        "rev": "6c9bc7fdf8c43e728b55b45d26886438370c4321",
-        "revCount": 5003,
+        "lastModified": 1797507588,
+        "narHash": "sha256-oCOEXmZ/V0VLFTdFTcn3swswwbCGnYmnYiFSApxPSfA=",
+        "ref": "refs/heads/master",
+        "rev": "61ead63d6af867cba3b2c09e3ed3ae2a7476418c",
+        "revCount": 5022,
         "type": "git",
-        "url": "https://git.starintel.actor/nsaspy/zara"
+        "url": "file:///home/unseen/Documents/Projects/Zarathushtra"
       },
       "original": {
         "ref": "master",
-        "rev": "6c9bc7fdf8c43e728b55b45d26886438370c4321",
+        "rev": "61ead63d6af867cba3b2c09e3ed3ae2a7476418c",
         "type": "git",
         "url": "https://git.starintel.actor/nsaspy/zara"
       }

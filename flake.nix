@@ -36,7 +36,7 @@
     zara = {
       # Canonical Forgejo repo (anonymous HTTPS fetch like the skills input);
       # rev-pinned to master (runner-env CI fix, #642).
-      url = "git+https://git.starintel.actor/nsaspy/zara?ref=master&rev=6c9bc7fdf8c43e728b55b45d26886438370c4321";
+      url = "git+https://git.starintel.actor/nsaspy/zara?ref=master&rev=61ead63d6af867cba3b2c09e3ed3ae2a7476418c";
       # Zara vendors its MCP v2 python stack (httpx2/httpcore2); following this
       # repo's newer nixpkgs made nixpkgs' own httpx2 collide with the vendored
       # build inside zara's python env. Build zara against its locked nixpkgs,
