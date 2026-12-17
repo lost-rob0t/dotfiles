@@ -519,11 +519,11 @@
       "locked": {
         "lastModified": 1797507588,
         "narHash": "sha256-oCOEXmZ/V0VLFTdFTcn3swswwbCGnYmnYiFSApxPSfA=",
-        "ref": "refs/heads/master",
+        "ref": "master",
         "rev": "61ead63d6af867cba3b2c09e3ed3ae2a7476418c",
         "revCount": 5022,
         "type": "git",
-        "url": "file:///home/unseen/Documents/Projects/Zarathushtra"
+        "url": "https://git.starintel.actor/nsaspy/zara"
       },
       "original": {
         "ref": "master",

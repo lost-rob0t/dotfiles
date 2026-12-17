@@ -50,13 +50,16 @@ zara_deployment_state(active, date(2026, 11, 17),
 %% (zara, skills) were locked from LOCAL checkouts via
 %% `nix flake lock ~/.dotfiles --override-input <name>
 %% git+file://<checkout>?rev=<sha>`; locked.url is file:// until re-resolved.
-%% FOLLOW-UP when forgejo returns: in ~/.dotfiles run
-%% `nix flake update zara && nix flake update skills` to restore canonical
-%% locked provenance, then push (origin was down at deploy time; commits go
-%% to the github mirror per outage policy). Editing the flake.nix rev AFTER
-%% seeding the lock makes the node stale (original != declaration) - re-run
-%% the override after the flake.nix edit, which the zara-deploy refresh_lock
-%% fallback now does automatically.
+%% Editing the flake.nix rev AFTER seeding the lock makes the node stale
+%% (original != declaration) - re-run the override after the flake.nix edit,
+%% which the zara-deploy refresh_lock fallback now does automatically.
+%%
+%% Post-outage canonicalization (2026-12-17, forgejo recovered): `nix flake
+%% update zara` re-locked the zara node canonically (same rev 61ead63d6; the
+%% URL rev pin held). The skills node STAYS file:// for now: the forgejo
+%% skills mirror lags github (tip 1a9a67df vs pushed 05f984b6); re-run
+%% `nix flake update skills` only after the mirror catches up, or the pin
+%% regresses and uninstalls the zara-deploy skill on the next switch.
 %%
 %% zara-pair.service failed once during HM activation (upstream #644 again);
 %% zara-deploy restart-after-control-socket recovered it. Pre-existing failed
