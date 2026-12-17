@@ -56,6 +56,10 @@ zara_deployment_trap(stale_manual_instance_takeover,
      envs survive unit restarts: the lock owner crashes the new server with
      exit 2, the control-socket owner makes every new desktop exit 0 via the
      already-running relay; kill the stale pids before judging a new pin').
+
+%% Upstream issues filed 2026-12-16 from this session (zara @ 6c9bc7fdf).
+zara_upstream_issue(644, pair_startup_race, 'zara-pair.service hard-fails when activated before zara-server creates the control socket; 5 occurrences across 2026-12-15/16 switches; needs retry/backoff or After= ordering').
+zara_upstream_issue(645, desktop_relay_inactive, 'zara-desktop relay-exit 0 to an orphaned control-socket owner leaves the systemd unit inactive (Restart=on-failure cannot recover); operator-launched python -m zara.desktop.app shares the default runtime dir').
 zara_server_degraded_scope(llm_credentials_only,
     'OPENROUTER_API_KEY not wired into server unit env; voice+Prolog unaffected').
 
