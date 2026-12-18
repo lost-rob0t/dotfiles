@@ -45,6 +45,7 @@
 :- consult("agent_issues").
 :- consult("qtile_rules").
 :- consult("distro_release").
+:- consult("doom_gptel_backends").
 :- consult("profile_wipe_incident").
 
 :- consult('qtile_monitors.pl').
