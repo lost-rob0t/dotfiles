@@ -180,3 +180,21 @@ agent_issue_root_cause(paired_android_githubisms_2026_12_15,
 agent_issue_resolution(paired_android_githubisms_2026_12_15,
     tear_down_android_emacs_release_and_autobuild_keep_manual_build_py_path).
 
+%% ---- zara-pair enrollment key mismatch after the ~/.local nuke ----
+%% An agent nuked ~/.local, destroying the login keyring that held the
+%% desktop-flake CURVE keypair while zara-server kept its pre-nuke
+%% enrollment state. KeePassXC now serves org.freedesktop.secrets and
+%% zara-pair regenerated a fresh keypair into it, but ensure_enrolled's
+%% revoke+enroll sequence exits with "device is not actively enrolled"
+%% (SecurityStateError from the server's zara/security_state.py), so
+%% zara-pair.service stays failed. Server, desktop and wake units are
+%% healthy and the daemon listens on tcp://10.50.50.28:6060.
+agent_issue(zara_pair_key_mismatch_after_local_nuke_2026_12_18, 2026_12_18, zara_pair,
+    signature(pair_client_key_mismatch_server_holds_stale_enrollment), open).
+agent_issue_evidence(zara_pair_key_mismatch_after_local_nuke_2026_12_18,
+    [zara_pair_status_active_but_key_mismatch,
+     bare_rerun_exits_device_is_not_actively_enrolled,
+     security_state_py_raises_security_state_error_at_lines_180_189,
+     server_desktop_wake_units_active_port_6060_listening,
+     keyring_backend_freedesktop_secrets_via_keepassxc]).
+

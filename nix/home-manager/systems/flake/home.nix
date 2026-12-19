@@ -27,4 +27,8 @@
   };
 
   nixGl.enable = true;
+
+  # FIDO2 hmac-secret keyfile tool; KeePassXC serves the Secret Service and
+  # gnome-keyring's secrets component stays blocked on this host.
+  fidoKeyfile.enable = true;
 }

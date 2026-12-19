@@ -56,6 +56,7 @@
     ./home-manager-updater.nix
     ./skill-sync.nix
     ./worktree-gc.nix
+    ./fido-keyfile.nix
     ./nix-gl.nix
   ];
 }
