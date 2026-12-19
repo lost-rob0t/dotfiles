@@ -121,3 +121,25 @@ worktree-gc --json
 worktree-gc --gc
 #+end_src
 
+
+*** FIDO2 keyfile (KeePassXC second factor)
+
+The =fido2-keyfile= tool derives a KeePassXC keyfile from the FIDO2 token
+(hmac-secret, source: =nix/home-manager/files/fido2-keyfile/=). Plug in the
+key and touch it when it blinks. After =enroll=, point KeePassXC at the
+keyfile: Database Settings -> Security -> Key File.
+
+#+Name: fido2-keyfile-list
+#+begin_src shell :results output
+fido2-keyfile list
+#+end_src
+
+#+Name: fido2-keyfile-enroll
+#+begin_src shell :results output
+fido2-keyfile enroll
+#+end_src
+
+#+Name: fido2-keyfile-derive
+#+begin_src shell :results output
+fido2-keyfile derive
+#+end_src
