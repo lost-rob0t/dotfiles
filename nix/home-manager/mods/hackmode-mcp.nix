@@ -15,6 +15,11 @@ let
       # fetch fails in non-interactive eval ("could not read Username");
       # the operator's SSH key is available to Nix fetches. Same reason the
       # dotfiles `origin` remote is ssh, not https.
+      #
+      # On hosts where the default ssh identity misses (archlinux VM: the
+      # forgejo key is ~/.ssh/id_ed25519_forgejo, registered as
+      # "archvm-forgejo", but default ssh offers no identity for this host),
+      # set GIT_SSH_COMMAND / SSH_AUTH_SOCK to that key when switching.
       hackos = builtins.getFlake "git+ssh://forgejo@git.starintel.actor/nsaspy/hackos?rev=534d328f4c72f02dd18b3204edcf7aa0acadaa3b";
     in
     hackos.packages.${pkgs.stdenv.hostPlatform.system}.hm-mcp;
