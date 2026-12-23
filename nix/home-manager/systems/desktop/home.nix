@@ -36,6 +36,10 @@
 
   hackmode.enable = true;
 
+  # Hackmode MCP stdio server (hm-mcp) — same binary the VM previously got
+  # via a manual closure import into /usr/local/bin. Now declarative.
+  hackmodeMcp.enable = true;
+
   zara = {
     # Re-enabled 2026-11-02 by operator decision; the Qwen3-TTS voice backend
     # below stays disabled out of the crash investigation.
