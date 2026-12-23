@@ -7,6 +7,17 @@
   pentesting = {
     enable = true;
     cracking.enable = false;
+    # Red-team anonymity: system Tor/I2P/torsocks/proxychains plus the
+    # rotating Tor HTTP proxy (127.0.0.1:3128, HAProxy stats :4444).
+    # Faster rotation: full circuit rebuild every 600s (upstream
+    # minimum); per-instance circuits still rotate ~30s. No exit-country
+    # pin by default (set pentesting.anonymity.torExitCountry to pin).
+    anonymity = {
+      enable = true;
+      torInstances = 10;
+      torRebuildInterval = 600;
+      torExitCountry = null;
+    };
   };
 
   homeManagerUpdater = {
