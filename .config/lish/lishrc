@@ -1,0 +1,5 @@
+;; lish startup entry (pick-an-rc-file priority 2; see Module 02 §2).
+;; init.lisp is not auto-loaded on its own — lish looks for lishrc here.
+;; Keep this a loader, not a copy: the real config lives in init.lisp.
+;; Guarded so a missing-file error never drops bare lish into the debugger.
+(load (merge-pathnames ".config/lish/init.lisp" (user-homedir-pathname)))
