@@ -51,6 +51,7 @@
     ./discord-mcp.nix
     ./unifi-mcp.nix
     ./websearch-mcp.nix
+    ./yacy.nix
     ./symbolic-design-mcp.nix
     ./vibemon.nix
     ./home-manager-updater.nix

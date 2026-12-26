@@ -32,6 +32,23 @@ The Home Manager tree is split into:
 - [[file:../../nix/home-manager/mods/][mods/]] - reusable modules;
 - [[file:../../nix/home-manager/systems/][systems/]] - host/profile composition.
 
+** Local YaCy provider
+
+The desktop Home Manager profile enables the =yacy.service= user unit. It
+runs the checkout at =~/starintel/yacy= in the foreground with JDK 21, so
+systemd supervises the YaCy JVM and the websearch provider can use its
+default endpoint =http://127.0.0.1:8090=. Compile the checkout once before
+first activation:
+
+#+begin_src sh
+cd ~/starintel/yacy
+nix shell nixpkgs#jdk21 nixpkgs#ant -c ant compile
+systemctl --user enable --now yacy.service
+#+end_src
+
+Inspect it with =systemctl --user status yacy.service= and verify the
+provider with =websearch status=.
+
 Standalone profiles receive the flake-level =pkgs= directly and Home Manager
 (current 25.11+ line) rejects =nixpkgs= options inside modules, so unfree
 permission is granted by the =pkgs= import in =flake.nix=; the =logos= NixOS

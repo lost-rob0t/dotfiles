@@ -19,6 +19,20 @@
                   agent_issue_root_cause/2, agent_issue_hypothesis/3,
                   agent_issue_resolution/2, agent_issue_outcome/3]).
 
+%% ---- 2026-12-25: local YaCy provider unavailable ----
+agent_issue(websearch_yacy_unreachable_2026_12_25, 2026_12_25, websearch,
+    signature(yacy_connection_refused_127_0_0_1_8090), resolved).
+agent_issue_evidence(websearch_yacy_unreachable_2026_12_25,
+    [connection_refused('http://127.0.0.1:8090/yacysearch.json'),
+     no_yacy_user_service_unit,
+     yacy_checkout_source_only_without_DATA_or_yacycore_jar,
+     installed_java_major(11),
+     yacy_start_script_requires_java_at_least(17)]).
+agent_issue_root_cause(websearch_yacy_unreachable_2026_12_25,
+    local_yacy_peer_not_built_or_supervised).
+agent_issue_resolution(websearch_yacy_unreachable_2026_12_25,
+    build_with_jdk21_and_declare_foreground_home_manager_user_service).
+
 %% ---- 2026-12-08: Qtile input/focus lag on the desktop (flake) ----
 %% Operator report: "a lot of delay between actions in Qtile; most of
 %% the time the mouse or window focus is not moving". Distinct from
