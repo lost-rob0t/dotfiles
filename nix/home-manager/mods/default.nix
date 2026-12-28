@@ -30,6 +30,7 @@
     ./emacs.nix
     ./gpt-todos.nix
     ./starintel-backup.nix
+    ./starintel-server.nix
     ./org-logseq-sync.nix
     ./kb-roam.nix
     ./hackmode.nix
