@@ -154,6 +154,17 @@ The optional argument NEW-WINDOW is not used."
          "* TODO %^{Task} \n:PROPERTIES:\n:Effort: %^{Effort|0:30|1:00|1:30|2:00}\n:CATEGORY: %^{Category|Misc|Work|Education|Bug Bounty|Personal Task}\n:END:\nSCHEDULED: %^{Scheduled}t\nDEADLINE: %^{Deadline}t\n%?"
          :prepend t)))
 
+(add-to-list 'load-path
+             (expand-file-name "autoload" doom-user-dir))
+(require 'distro)
+
+(map! :leader
+      :desc "Distro: file a feature" :n "d f" #'distro-feat
+      :desc "Distro: file a bug"     :n "d b" #'distro-bug
+      :desc "Distro: status"         :n "d s" #'distro-status
+      :desc "Distro: issues ledger"  :n "d i" #'distro-file
+      :desc "Distro: gptel draft"    :n "d g" #'distro-gptel-draft)
+
 (defvar nsa/org-agenda-directory "~/Documents/Notes/org/agenda/")
 
 (defun org-agenda-update-files ()

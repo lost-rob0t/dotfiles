@@ -437,6 +437,34 @@ Here i override the capture templates, some intergrating into org roam
 
 
 #+end_src
+*** Distro frontend
+The Emacs frontend for the dotfiles meta-distro lives in
+[[file:autoload/distro.org][autoload/distro.org]] (edit that, then tangle):
+it defines the =distro-*= commands (=M-x distro-feat= / =M-x distro-bug= /
+=M-x distro-status= / =M-x distro-triage= / =M-x distro-next= /
+=M-x distro-attack= / =M-x distro-release= / =M-x distro-gptel-draft=) and the
+=df= / =db= org-capture templates (inbox-filed FEAT/BUG entries) that plug
+into the stock =org-capture= flow (=SPC x=, or =M-x org-capture=) —
+those are the "distro capture" buttons.
+
+Doom does not scan =.doom.d/autoload/= on its own, so a stock Doom config
+never exposes distro capture; this block load-paths the autoload dir and
+loads the file, which registers the df/db templates via =with-eval-after-load
+'org-capture= inside the file.  It must come AFTER the =org-capture-templates=
+setq above: distro.el =add-to-list=s its templates onto the final list —
+loading it earlier would let the setq wipe them out.
+#+begin_src emacs-lisp
+(add-to-list 'load-path
+             (expand-file-name "autoload" doom-user-dir))
+(require 'distro)
+
+(map! :leader
+      :desc "Distro: file a feature" :n "d f" #'distro-feat
+      :desc "Distro: file a bug"     :n "d b" #'distro-bug
+      :desc "Distro: status"         :n "d s" #'distro-status
+      :desc "Distro: issues ledger"  :n "d i" #'distro-file
+      :desc "Distro: gptel draft"    :n "d g" #'distro-gptel-draft)
+#+end_src
 *** Org Agenda
 Find all TODOS recursively [[https://stackoverflow.com/a/41969519][source]].
 #+begin_src emacs-lisp
