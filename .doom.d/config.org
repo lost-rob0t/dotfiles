@@ -1857,6 +1857,24 @@ Wrapper function for org-html-publish-to-html
 #+end_src
 
 
+* Learning Mode
+A tiny, self-contained way to track topics you want to learn.  Topics are stored
+as one top-level Org heading per topic in =learning-mode-topics-file=
+(default =~/Documents/Notes/org/learning-topics.org=); see
+[[file:./autoload/learning-mode.org][autoload/learning-mode.org]].  Editing notes
+under a topic happens naturally by opening the file.
+
+  - SPC l a / =learning-mode-add= — add a topic
+  - SPC l l / =learning-mode-open= — list and review the topics
+  - SPC l r / =learning-mode-remove= — remove a topic (heading + subtree)
+
+#+begin_src emacs-lisp
+(map! :leader
+      :desc "Learning Mode: add topic" "l a" #'learning-mode-add
+      :desc "Learning Mode: open topics" "l l" #'learning-mode-open
+      :desc "Learning Mode: remove topic" "l r" #'learning-mode-remove)
+#+end_src
+
 * Macros
 ** Frame macros
 Spawn a new window

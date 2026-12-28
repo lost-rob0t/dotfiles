@@ -42,6 +42,7 @@ literate_pair('.config/qtile/qtile-prompt-lib.org', '.config/qtile/qtile_prompt_
 literate_pair('.config/qtile/qtile-openrouter.org', '.config/qtile/qtile_openrouter.py').
 literate_pair('.doom.d/autoload/gpt-todos.org', '.doom.d/autoload/gpt-todos.el').
 literate_pair('.doom.d/autoload/distro.org', '.doom.d/autoload/distro.el').
+literate_pair('.doom.d/autoload/learning-mode.org', '.doom.d/autoload/learning-mode.el').
 literate_pair('scripts/gpt-todos-sync.org', 'scripts/gpt-todos-sync').
 literate_pair('scripts/gpt-todos-sync.org', 'scripts/install-gpt-todos-cron').
 literate_pair('scripts/dotfiles-sync.org', 'scripts/dotfiles-sync').

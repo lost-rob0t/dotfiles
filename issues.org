@@ -170,11 +170,11 @@ Focus: Humans write, grammer assist, learning to write better, spelling.
 ** ISSUE-0006: Learning Mode
 :PROPERTIES:
 :KIND: feature
-:STATUS: open
+:STATUS: claimed
 :SEVERITY: medium
 :MILESTONE: 0.2.0
 :DEPENDS_ON:
-:CLAIMED_BY:
+:CLAIMED_BY: opencode-0006
 :CREATED: 2026-11-16
 :END:
 

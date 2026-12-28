@@ -1180,6 +1180,11 @@ If COMPLETING-FN is nil default to `ezf-default'."
                candidates
                " ")))
 
+(map! :leader
+      :desc "Learning Mode: add topic" "l a" #'learning-mode-add
+      :desc "Learning Mode: open topics" "l l" #'learning-mode-open
+      :desc "Learning Mode: remove topic" "l r" #'learning-mode-remove)
+
 (fset 'nsa/spawn-window
       (kmacro-lambda-form [?  ?w ?v ?  ?w ?l ?  ?w ?T] 0 "%d"))
 
