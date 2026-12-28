@@ -84,6 +84,70 @@ Agents drive the same todo system from outside Emacs through the global
 =emacs-eval= and =emacs-org-todo= skills; their gptel tool inventory is
 documented in the skills repository.
 
+* LLM assisted editing (local 2B model)
+
+Humans write; this mode gives grammar / spelling / style coaching and
+"learning to write better" from a LOCAL 2B-class model.  The design is
+deliberately local-only:
+
+- no remote provider (OpenRouter / OpenAI / nanogpt / anthropic /
+  ollama-on-the-internet) is used;
+- no credentials are read or stored;
+- the endpoint and model id are plain config values, so the mode is usable
+  with any Ollama / LM Studio / llama.cpp / vLLM-style local endpoint.
+
+Source: =.doom.d/config.org=, section "LLM assisted editing (local 2B model)".
+
+** Configuration
+
+| Variable | Default | Purpose |
+|----------+----------------------+---------|
+| =ai/editing-host= | =localhost:11434= | Local Ollama host:port (no scheme). |
+| =ai/editing-model= | =qwen2.5vl:3b= | 2B-class model id served by the endpoint. |
+| =ai/editing-max-chars= | =4000= | Cap on source text sent to the model. |
+| =ai/editing-stream= | =nil= | Non-nil streams the response. |
+| =ai/editing-system-prompt= | writing-coach prompt | System prompt for the local coach. |
+
+Default model =qwen2.5vl:3b= is ~3B params; alternatives on this host:
+=qwen3:0.6b= (~0.6B) and =qwen3:4b-instruct-2507-q4_K_M= (4B).  Any model
+your local endpoint serves can be configured here — nothing in the mode
+references a specific remote service.
+
+** Invoke
+
+- Leader key =y e= runs =ai/editing-review=.
+- Or toggle =ai/editing-mode= in a text-ish buffer, then =C-c C-e=.
+- With a region active the region is reviewed; otherwise the sentence at
+  point is reviewed (whole buffer as last resort).
+
+The mode never mutates the source buffer: the review is shown in
+=*LLM Editing* (org-mode) with the source text for reference.  Inside the
+review buffer, =C-c C-i= inserts the latest review into the source buffer
+as a marked, deletable block; =q= kills the review buffer.
+
+** Prerequisites
+
+Ollama running on the local endpoint (default =localhost:11434=) with the
+chosen model pulled, e.g.:
+
+#+begin_src shell
+  ollama list
+  ollama pull qwen2.5vl:3b
+#+end_src
+
+** Status
+
+- Implemented and tangled (=.doom.d/config.org= → =config.el=).
+- Batch smoke (=emacs --batch= with the exact tangled section extracted
+  from =config.el=): defcustoms / backend / text extraction / file
+  truncation load and pass; the full =ai/editing-review= path runs
+  end-to-end against the local endpoint, and a real review (e.g. a
+  grammar correction + lessons) is stored in the =*LLM Editing*= buffer.
+- Not yet verified in this session: interactive use inside a running
+  Doom instance (graphical Emacs, region selection, =C-c C-i= insert
+  flow).  Confirm those manually the first time the mode is driven
+  interactively.
+
 * Normal edit cycle
 1. Edit =.doom.d/config.org= or =.doom.d/packages.org=.
 2. Tangle the changed Org file.

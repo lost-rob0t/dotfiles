@@ -900,6 +900,173 @@ strings."
   (let ((gptel--system-message (alist-get 'time-boxer gptel-directives)))
     (gptel "*TODO boxer*" nil (ai/todo-list-todos-with-context '(and (or (todo) (todo "STRT" "LOOP" "PROJ")) (ts))) t)))
 
+(defgroup ai/editing nil
+  "Local-model LLM assisted editing mode (grammar/spelling coaching).
+Deliberately local-only: never talks to a remote provider."
+  :group 'applications
+  :prefix "ai/editing-")
+
+(defcustom ai/editing-host "localhost:11434"
+  "Host:port of the local Ollama endpoint used by this mode.
+Deliberately a LOCAL endpoint - do not point this at a remote provider.
+Ollama's default port is 11434; LM Studio or llama.cpp expose an
+OpenAI-compatible server on a similar port."
+  :type 'string
+  :group 'ai/editing)
+
+(defcustom ai/editing-model "qwen2.5vl:3b"
+  "Model id served by the local endpoint (2B-class).
+Examples available on this host: qwen2.5vl:3b (~3B), qwen3:0.6b (~0.6B),
+qwen3:4b-instruct-2507-q4_K_M (4B)."
+  :type 'string
+  :group 'ai/editing)
+
+(defcustom ai/editing-max-chars 4000
+  "Maximum number of characters of source text sent to the local model."
+  :type 'integer
+  :group 'ai/editing)
+
+(defcustom ai/editing-stream nil
+  "Non-nil streams the local model's response instead of waiting for a one-shot response."
+  :type 'boolean
+  :group 'ai/editing)
+
+(defcustom ai/editing-system-prompt
+  "You are a friendly writing coach. Review the user's text below for grammar, spelling, and style.\nGive first the corrected version (only the parts that need fixing), then 2-3 short lessons that teach the user to write better, and say plainly what was wrong and where. Be brief and specific. Do not rewrite long passages unless they are trivial."
+  "System prompt for the local writing coach."
+  :type 'string
+  :group 'ai/editing)
+
+(defun ai/editing--backend ()
+  "Build the local Ollama backend for this mode from the defcustoms."
+  (require 'gptel-ollama)
+  (gptel-make-ollama "Local LLM (editing)"
+    :host ai/editing-host
+    :models (list ai/editing-model)
+    :stream ai/editing-stream))
+
+(defun ai/editing--target-text ()
+  "Return the text to review: the active region, else the current sentence.
+Falls back to the whole buffer when the point has no sentence."
+  (let ((region-text (when (use-region-p)
+                       (buffer-substring-no-properties (region-beginning) (region-end)))))
+    (if (and region-text (not (string-empty-p (string-trim region-text))))
+        (string-trim region-text)
+      (save-excursion
+        (let ((bounds (bounds-of-thing-at-point 'sentence)))
+          (if bounds
+              (string-trim (buffer-substring-no-properties (car bounds) (cdr bounds)))
+            (string-trim (buffer-substring-no-properties (point-min) (point-max)))))))))
+
+(defun ai/editing--truncate (text)
+  "Truncate TEXT to the local model's practical context size."
+  (if (> (length text) ai/editing-max-chars)
+      (concat (substring text 0 ai/editing-max-chars) "\n[...truncated]")
+    text))
+
+(defvar ai/editing--last-response nil
+  "Text of the latest review response (nil until one arrives).")
+
+(defvar ai/editing--source-buffer nil
+  "Buffer the current review was taken from.")
+
+(defvar ai/editing--source-marker nil
+  "Marker in the source buffer where the review was triggered.")
+
+(define-minor-mode ai/editing-mode
+  "Local-model LLM assisted editing mode.
+Enables keyboard review of the current region/sentence in editable
+buffers.  All traffic goes to the local endpoint in `ai/editing-host'."
+  :lighter " LLM"
+  :keymap (let ((map (make-sparse-keymap)))
+            (define-key map (kbd "C-c C-e") #'ai/editing-review)
+            map))
+
+(define-minor-mode ai/editing-review-mode
+  "Mode for the *LLM Editing* review buffer.
+Navigation: C-c C-i inserts the latest review into the source buffer;
+q kills the review buffer."
+  :lighter " LLM"
+  :keymap (let ((map (make-sparse-keymap)))
+            (define-key map (kbd "C-c C-i") #'ai/editing--insert-review)
+            (define-key map (kbd "q") #'kill-buffer)
+            map))
+
+(defun ai/editing--replace-placeholder (response)
+  "Replace the waiting placeholder in the review buffer with RESPONSE."
+  (when-let* ((review-buffer (get-buffer "*LLM Editing*")))
+    (with-current-buffer review-buffer
+      (let ((inhibit-read-only t))
+        (goto-char (point-min))
+        (if (re-search-forward (regexp-quote "(waiting for the model…)") nil t)
+            (replace-match response t t)
+          (goto-char (point-max))
+          (insert "\n" response))))))
+
+(defun ai/editing--insert-review ()
+  "Insert the latest review response into the source buffer.
+The review is marked with a removable block so it does not pollute the draft."
+  (interactive)
+  (unless (and ai/editing--source-buffer
+               (buffer-live-p ai/editing--source-buffer)
+               ai/editing--source-marker)
+    (user-error "Source buffer no longer exists"))
+  (let ((response (string-trim (or ai/editing--last-response ""))))
+    (if (string-empty-p response)
+        (user-error "No review response to insert yet")
+      (with-current-buffer ai/editing--source-buffer
+        (goto-char ai/editing--source-marker)
+        (insert "\n[Local editing review - delete if unwanted]\n" response "\n\n"))
+      (message "LLM editing: review inserted into %s" (buffer-name ai/editing--source-buffer)))))
+
+(defun ai/editing-review ()
+  "Review the region (or current sentence) with the local 2B-class model.
+Shows the review in the *LLM Editing* buffer.  Only the local endpoint in
+`ai/editing-host' is used - no remote provider is contacted."
+  (interactive)
+  (let* ((source-buffer (current-buffer))
+         (source-marker (point-marker))
+         (text (ai/editing--truncate (ai/editing--target-text))))
+    (if (string-empty-p (string-trim (or text "")))
+        (user-error "No text to review (select a region, or place point in the text)")
+      (setq ai/editing--source-buffer source-buffer
+            ai/editing--source-marker source-marker
+            ai/editing--last-response nil)
+      (let ((review-buffer (get-buffer-create "*LLM Editing*")))
+        (with-current-buffer review-buffer
+          (let ((inhibit-read-only t))
+            (erase-buffer)
+            (insert (format "*LLM Editing* - local writing coach\n\nReviewing: %s\nModel: %s @ %s\n\n--- Source text ---\n%s\n\n--- Review ---\n(waiting for the model…)\n"
+                            (buffer-name source-buffer)
+                            ai/editing-model
+                            ai/editing-host
+                            text))
+            (org-mode)
+            (ai/editing-review-mode 1)))
+        (display-buffer review-buffer)
+        (let ((gptel-backend (ai/editing--backend))
+              (gptel-model (intern ai/editing-model))
+              (gptel-stream ai/editing-stream))
+          (gptel-request
+           (format "Review the following text.\n\n%s" text)
+           :system ai/editing-system-prompt
+           :stream ai/editing-stream
+           :callback
+           (lambda (response info)
+             (cond
+              ((stringp response)
+               (setq ai/editing--last-response response)
+               (ai/editing--replace-placeholder response)
+               (message "LLM editing: review ready"))
+              ((eq response 'abort)
+               (ai/editing--replace-placeholder "(aborted)")
+               (message "LLM editing: review aborted"))
+              (t
+               (let ((status (plist-get info :status)))
+                 (ai/editing--replace-placeholder
+                  (format "Review failed: %s" (or status "unknown error")))
+                 (message "LLM editing: review failed: %s" (or status "unknown error"))))))))))))
+
 (use-package! mcp
   :after gptel
   :commands (mcp-hub-start-all-server gptel-mcp-connect)
@@ -938,7 +1105,8 @@ strings."
       :desc "Set gptel topic" :n "y t" #'gptel-set-topic
       :desc "Desktop Assistant" :n "y d" #'+mcp/desktop-assistant
       :desc "Test MCP filesystem" :n "y m f" #'+mcp/test-filesystem
-      :desc "Test MCP MPRIS" :n "y m m" #'+mcp/test-mpris)
+      :desc "Test MCP MPRIS" :n "y m m" #'+mcp/test-mpris
+      :desc "Local LLM edit review" :n "y e" #'ai/editing-review)
 
 (use-package! flashcards
   :commands (org-gptel-generate-flashcards))
