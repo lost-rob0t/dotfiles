@@ -490,16 +490,16 @@ LANGUAGE is a string referring to one of orb-babel's supported languages.
         )))
 
 (defun org-dailies-silence-auto-save-banner (fn &rest args)
-  "Suppress Emacs's auto-save recovery banner for files under `daily/'."
+  "Suppress the auto-save recovery banner under `org-directory/daily'."
   (let* ((daily-directory
-          (and (boundp 'org-directory)
-               (stringp org-directory)
+          (and (stringp org-directory)
                (ignore-errors
                  (file-name-as-directory
-                   (file-truename (expand-file-name "daily" org-directory))))))
-          (file (and daily-directory
-                     (stringp buffer-file-name)
-                     (ignore-errors (file-truename buffer-file-name)))))
+                  (file-truename
+                    (expand-file-name "daily" org-directory))))))
+         (file (and daily-directory
+                    (stringp buffer-file-name)
+                    (ignore-errors (file-truename buffer-file-name)))))
     (if (and file (string-prefix-p daily-directory file))
         (let ((original-message (symbol-function 'message)))
           (require 'cl-lib)
