@@ -19,6 +19,29 @@
                   agent_issue_root_cause/2, agent_issue_hypothesis/3,
                   agent_issue_resolution/2, agent_issue_outcome/3]).
 
+%% ---- ISSUE-0024: auto-save recovery banner in daily Org files ----
+%% Operator described this as a backup-file warning, but the running Doom
+%% instance had `make-backup-files' nil and an auto-save file newer than
+%% ~/Documents/Notes/org/daily/2026-12-29.org. The verified warning path is
+%% Emacs after-find-file's "has auto save data; consider M-x recover-this-file"
+%% message. Preserve autosave/recovery and suppress just this banner for files
+%% below org-directory/daily; do not alter backup policy globally.
+agent_issue(org_daily_autosave_recovery_banner_2026_12_29, 2026_12_29, doom_org,
+    signature(daily_note_visit_warns_about_newer_autosave_data), resolved).
+agent_issue_evidence(org_daily_autosave_recovery_banner_2026_12_29,
+    [make_backup_files_nil_in_running_doom,
+     auto_save_file_newer_than_daily_org_file,
+     after_find_file_emits_recover_this_file_banner,
+     ert_daily_scope_and_message_filter_tests_passed,
+     literate_sync_passed]).
+agent_issue_root_cause(org_daily_autosave_recovery_banner_2026_12_29,
+    stale_auto_save_data_triggers_after_find_file_warning).
+agent_issue_resolution(org_daily_autosave_recovery_banner_2026_12_29,
+    suppress_only_recovery_message_when_visiting_org_directory_daily).
+agent_issue_outcome(org_daily_autosave_recovery_banner_2026_12_29,
+    verified_in_tests,
+    '4 ERT tests cover daily suppression, preserved other messages, outside-daily warning, similar path, and anonymous buffer arguments; check-literate-sync passes').
+
 %% ---- 2026-12-08: Qtile input/focus lag on the desktop (flake) ----
 %% Operator report: "a lot of delay between actions in Qtile; most of
 %% the time the mouse or window focus is not moving". Distinct from
