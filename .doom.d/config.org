@@ -839,7 +839,7 @@ flow, and only drop the banner.
 
 #+begin_src emacs-lisp
 (defun org-roam-dailies-silence-auto-save-banner (fn &rest args)
-  "Suppress only Emacs's auto-save recovery banner for Org-roam dailies."
+  "Suppress only Emacs's auto-save recovery banner for daily Org files."
   (let* ((daily-directory
           (when (and (boundp 'org-roam-directory)
                      (boundp 'org-roam-dailies-directory)
@@ -850,7 +850,8 @@ flow, and only drop the banner.
                (file-truename
                 (expand-file-name org-roam-dailies-directory
                                   org-roam-directory))))))
-         (file (and daily-directory buffer-file-name
+         (file (and daily-directory
+                    (stringp buffer-file-name)
                     (ignore-errors (file-truename buffer-file-name)))))
     (if (and file (string-prefix-p daily-directory file))
         (let ((original-message (symbol-function 'message)))

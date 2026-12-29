@@ -47,8 +47,9 @@
                         (lambda ()
                           (message "%s" "2026-12-29.org has auto save data; consider M-x recover-this-file")
                           (message "%s" "keep this informational message")))
-                       args)))
-      (should (equal (nreverse messages) '("keep this informational message"))))))
+                       args))
+        (should (equal (nreverse messages)
+                       '("keep this informational message")))))))
 
 (ert-deftest org-roam-dailies-warning-test-preserves-warn-outside-dailies ()
   (let* ((file (expand-file-name "notes/2026-12-29.org"
