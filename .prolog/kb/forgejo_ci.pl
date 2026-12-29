@@ -1,14 +1,17 @@
 % Forgejo CI workflow facts verified while repairing PR #243 on 2026-10-24.
 
-workflow_gate('Nix / workflows', '.github/workflows/nix.yml').
-workflow_linter('Nix / workflows', actionlint, 'v1.7.12').
+% 2026-12: the monolithic gate was split into four parallel jobs (shell-scripts,
+% literate-ert, qtile, pi-rlm-ops); image-progress-tests and logos gate on all four.
+% The actionlint step stays in shell-scripts.
+workflow_gate('Nix / shell-scripts + literate-ert + qtile + pi-rlm-ops', '.github/workflows/nix.yml').
+workflow_linter('Nix / shell-scripts', actionlint, 'v1.7.12').
 workflow_linter_digest('v1.7.12', '8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8').
 
 % The runner job container has no /var/run/docker.sock. Docker-based
 % devops-actions/actionlint failed after checkout; the pinned binary runs
 % directly in that container and preserves the lint gate.
-runner_constraint('Nix / workflows', no_docker_socket).
-workflow_fix('Nix / workflows', pinned_actionlint_binary).
+runner_constraint('Nix / shell-scripts', no_docker_socket).
+workflow_fix('Nix / shell-scripts', pinned_actionlint_binary).
 
 % The logos Home Manager gate forces these pinned sources. Public Forgejo
 % URLs let an unauthenticated runner fetch the exact commits.
