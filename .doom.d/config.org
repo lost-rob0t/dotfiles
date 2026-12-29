@@ -830,6 +830,30 @@ Set roam directory
 
 
 #+end_src
+
+*** Silence auto-save banner in daily notes
+Auto-save is being used, but every time I revisit the daily note Emacs
+prints a banner warning me about the auto-save file that is newer than the
+visited file.  I don't want the warning — keep auto-save, keep the save
+flow, and only drop the banner.
+
+#+begin_src emacs-lisp
+(defun org-roam-dailies-silence-auto-save-banner (fn &rest args)
+  "Drop WARN when visiting a daily note under `org-roam-dailies-directory'.
+Auto-save still runs and the banner is the only thing removed."
+  (let ((file (and buffer-file-name
+                   (ignore-errors (file-truename buffer-file-name)))))
+    (if (and file
+             (string-prefix-p
+              (file-name-as-directory
+               (expand-file-name org-roam-dailies-directory
+                                 org-roam-directory))
+              file))
+        (apply fn (car args) nil (cddr args))
+      (apply fn args))))
+(advice-add 'after-find-file :around #'org-roam-dailies-silence-auto-save-banner)
+#+end_src
+
 *** Misc org roam
 url2org function for importing info from the web
 
