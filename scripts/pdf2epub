@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# pdf2epub — recursively convert PDFs in a directory to EPUB.
+#
+# For every *.pdf under DIRECTORY (recursively, following symlinks to
+# directories), the sibling .epub is produced with calibre's
+# ebook-convert. Existing .epub files are left alone unless --force is
+# given. Failures are reported and never abort the run; the script exits
+# non-zero if any conversion failed.
+set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: pdf2epub [--force] <directory>
+
+Convert every *.pdf anywhere under <directory> to the sibling .epub,
+using calibre's ebook-convert.
+
+Options:
+  --force    overwrite existing .epub files instead of skipping them
+  -h, --help show this help
+EOF
+}
+
+FORCE=0
+POSITIONAL=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --force) FORCE=1; shift ;;
+    -h|--help) usage; exit 0 ;;
+    -*) printf 'pdf2epub: unknown option %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
+    *) POSITIONAL+=("$1"); shift ;;
+  esac
+done
+
+if [[ "${#POSITIONAL[@]}" -ne 1 ]]; then
+  printf 'pdf2epub: expected exactly one <directory> argument\n\n' >&2
+  usage >&2
+  exit 2
+fi
+dir="${POSITIONAL[0]}"
+
+if [[ ! -d "$dir" ]]; then
+  printf 'pdf2epub: not a directory: %s\n' "$dir" >&2
+  exit 2
+fi
+
+if ! command -v ebook-convert >/dev/null 2>&1; then
+  printf 'pdf2epub: ebook-convert not found in PATH (is calibre installed?)\n' >&2
+  exit 2
+fi
+
+converted=0
+skipped=0
+failed=0
+while IFS= read -r -d '' pdf; do
+  epub="${pdf%.[pP][dD][fF]}.epub"
+  if [[ -f "$epub" && "$FORCE" -eq 0 ]]; then
+    printf 'skip: %s (already exists; use --force)\n' "$pdf"
+    skipped=$((skipped + 1))
+    continue
+  fi
+  pre_existing=0
+  [[ -f "$epub" ]] && pre_existing=1
+  printf 'converting: %s\n' "$pdf"
+  if output=$(ebook-convert "$pdf" "$epub" 2>&1); then
+    converted=$((converted + 1))
+  else
+    printf 'failed: %s\n%s\n' "$pdf" "$output" >&2
+    failed=$((failed + 1))
+    if [[ "$pre_existing" -eq 0 ]]; then
+      rm -f "$epub"
+    fi
+  fi
+done < <(find -L "$dir" -type f -iname '*.pdf' -print0 | LC_ALL=C sort -z)
+
+printf 'pdf2epub: %d converted, %d skipped, %d failed\n' "$converted" "$skipped" "$failed"
+
+if [[ "$failed" -gt 0 ]]; then
+  exit 1
+fi
