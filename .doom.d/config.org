@@ -839,16 +839,20 @@ flow, and only drop the banner.
 
 #+begin_src emacs-lisp
 (defun org-roam-dailies-silence-auto-save-banner (fn &rest args)
-  "Drop WARN when visiting a daily note under `org-roam-dailies-directory'.
-Auto-save still runs and the banner is the only thing removed."
-  (let ((file (and buffer-file-name
-                   (ignore-errors (file-truename buffer-file-name)))))
-    (if (and file
-             (string-prefix-p
+  "Drop WARN when visiting a file under Org-roam's dailies directory."
+  (let* ((daily-directory
+          (when (and (boundp 'org-roam-directory)
+                     (boundp 'org-roam-dailies-directory)
+                     (stringp org-roam-directory)
+                     (stringp org-roam-dailies-directory))
+            (ignore-errors
               (file-name-as-directory
-               (expand-file-name org-roam-dailies-directory
-                                 org-roam-directory))
-              file))
+               (file-truename
+                (expand-file-name org-roam-dailies-directory
+                                  org-roam-directory))))))
+         (file (and daily-directory buffer-file-name
+                    (ignore-errors (file-truename buffer-file-name)))))
+    (if (and file (string-prefix-p daily-directory file))
         (apply fn (car args) nil (cddr args))
       (apply fn args))))
 (advice-add 'after-find-file :around #'org-roam-dailies-silence-auto-save-banner)
