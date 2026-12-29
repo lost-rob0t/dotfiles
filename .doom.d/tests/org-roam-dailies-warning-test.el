@@ -18,13 +18,13 @@
 
 (defconst org-roam-dailies-warning-test--root
   (file-name-as-directory (make-temp-file "org-roam-dailies-test-" t)))
+(defvar org-directory)
 
 (defun org-roam-dailies-warning-test--run (file args callback)
   "Run advice in a buffer visiting FILE, calling CALLBACK inside the advice."
   (with-temp-buffer
     (setq buffer-file-name file
-          org-roam-directory (expand-file-name "notes" org-roam-dailies-warning-test--root)
-          org-roam-dailies-directory "daily")
+          org-directory (expand-file-name "notes" org-roam-dailies-warning-test--root))
     (apply #'org-dailies-silence-auto-save-banner
            (lambda (&rest forwarded)
              (funcall callback)
