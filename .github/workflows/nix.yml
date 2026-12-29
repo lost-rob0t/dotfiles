@@ -131,7 +131,10 @@ jobs:
 
   qtile:
     # Qtile Python helpers + unittest suite. python3 + psutil only.
-    timeout-minutes: 15
+    # 45: the 10-slot shared runner is heavily oversubscribed (nix.yml
+    # runs from many PRs at once), and the 270-test suite is ~15s warm
+    # but can starve for minutes; the timeout is a guard, not the SLA.
+    timeout-minutes: 45
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -177,7 +180,7 @@ jobs:
 
   image-progress-tests:
     needs: [shell-scripts, literate-ert, qtile, pi-rlm-ops]
-    timeout-minutes: 15
+    timeout-minutes: 25
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
