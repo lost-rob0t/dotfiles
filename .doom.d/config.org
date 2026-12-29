@@ -221,6 +221,8 @@ Load my Personal elisp
 #+begin_src emacs-lisp
 (defvar nsa/lisp-directory (expand-file-name "~/.dotfiles/lisp/"))
 
+(add-to-list 'load-path nsa/lisp-directory)
+
 (dolist (directory (cons nsa/lisp-directory
                          (directory-files nsa/lisp-directory t "^[^.]" t)))
   (when (file-directory-p directory)
@@ -1513,8 +1515,9 @@ Consulti multiple sources and have them in a dropdown.
 
 ** Starintel
 
-Starintel Workbench in emacs
+StarIntel requests use the Consortium ADE; this server client remains optional.
 #+begin_src emacs-lisp
+(require 'starintel-ide-init nil t)
 (use-package! starintel
     :config
     (setq starintel-servers

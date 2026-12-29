@@ -2,6 +2,8 @@
 
 (defvar nsa/lisp-directory (expand-file-name "~/.dotfiles/lisp/"))
 
+(add-to-list 'load-path nsa/lisp-directory)
+
 (dolist (directory (cons nsa/lisp-directory
                          (directory-files nsa/lisp-directory t "^[^.]" t)))
   (when (file-directory-p directory)
@@ -990,6 +992,7 @@ strings."
 
 ;;  )
 
+(require 'starintel-ide-init nil t)
 (use-package! starintel
     :config
     (setq starintel-servers
