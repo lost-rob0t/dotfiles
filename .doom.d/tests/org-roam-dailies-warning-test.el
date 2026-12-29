@@ -69,5 +69,14 @@
     (should (equal (org-roam-dailies-warning-test--run file args #'ignore)
                    args))))
 
+(ert-deftest org-roam-dailies-warning-test-preserves-args-for-anonymous-buffer ()
+  (let ((args '(nil t nil nil nil)))
+    (with-temp-buffer
+      (setq buffer-file-name nil)
+      (should (equal (apply #'org-dailies-silence-auto-save-banner
+                            (lambda (&rest forwarded) forwarded)
+                            args)
+                     args)))))
+
 (provide 'org-roam-dailies-warning-test)
 ;;; org-roam-dailies-warning-test.el ends here
