@@ -7,39 +7,25 @@
 
 ;;; Code:
 
-;; Load the IDE from the ai-surfaces worktree until the PR stack lands.
-;; Switch this path to the primary checkout after merging #1-#4.
-(defvar starintel-ide-source-dir
-  (expand-file-name "~/git/worktrees/starintel-ide-ai-surfaces"))
+;; Consortium owns the StarIntel Emacs surface.  Keep this loader
+;; fail-open so a missing checkout never blocks Doom startup.
+(defvar starintel-ide-consortium-dir
+  (expand-file-name "~/starintel/consortium/emacs")
+  "Location of the Consortium Emacs client.  Override before loading
+the loader to point at a worktree or alternate checkout.")
 
-(when (file-exists-p (expand-file-name "starintel-ide.el" starintel-ide-source-dir))
-  (add-to-list 'load-path starintel-ide-source-dir)
-  ;; The Consortium emacs stack (client/process/session/config/ui).
-  ;; Primary checkout: PR #9 (ADE slices + modes + zai Coding Plan)
-  ;; merged exact-head at 751c820 (verified head d2fd0ba).
-  (add-to-list 'load-path
-               "/home/unseen/starintel/consortium/emacs")
-  (require 'starintel-ide)
+(let ((consortium-emacs-dir starintel-ide-consortium-dir))
+  (when (file-directory-p consortium-emacs-dir)
+    (add-to-list 'load-path consortium-emacs-dir)
+    (require 'consortium-rlm-menu nil t)
+    (require 'consortium-rlm-starintel nil t)
+    (when (require 'consortium-rlm-config nil t)
+      (setq consortium-rlm-config-provider 'nanogpt
+            consortium-rlm-config-models "thinkingmachines/inkling-2-mini"))))
 
-  ;; Provider: z.ai GLM Coding Plan (plan quota only). Secret comes from
-  ;; auth-source (machine api.z.ai) or the ZAI_API_KEY env var -- never
-  ;; stored here.
-  (setq consortium-rlm-config-provider 'zai
-        consortium-rlm-config-models "glm-5.3"   ; your coding-plan model
-        ;; Daemon: ~/.local/bin/consortium wraps the nix-built flake app
-        ;; (nix build consortium#consortium --out-link
-        ;;  ~/.local/state/consortium-daemon). Defaults are correct:
-        ;; program "consortium", args ("daemon").
-        )
-
-  (starintel-ide-global-mode 1))
-
-;; Quick test surface (also fine from M-x):
-;;   C-c a c  chat sidebar (consortium e2e)
-;;   C-c a q  ask about the active region
-;;   C-c a d  documentation draft for the region
-;;   C-c r t  run-log capture   C-c r l  run-log buffer
-;;   C-c i s  symbol lookup     M-x starintel-ide-status
+;; C-c c activates the Consortium ADE; C-c c i is the StarIntel sub-menu.
+(with-eval-after-load 'consortium-rlm-menu
+  (consortium-ade-mode 1))
 
 (provide 'starintel-ide-init)
 ;;; starintel-ide-init.el ends here
