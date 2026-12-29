@@ -7,7 +7,7 @@
 (require 'meme)
 (require 'ai-agent)
 (require 'ai-image-tools)
-(require 'ai-prolog-rlm)
+(require 'ai-project-kb)
 (require 'ai-mcp)
 (require 'chat)
 (require 'ai-dashboard)
@@ -74,16 +74,23 @@
   (add-hook 'mara-mode-hook #'ai/llm-configure-mara-buffer))
 
 (ai/image-register-gptel-tools)
-(ai/prolog-rlm-register-gptel-tool)
+(ai/project-kb-register-gptel-tools)
 (ai/dashboard-register-gptel-tools)
 (when (require 'zara nil t)
   (zara-gptel-register-tool))
 (unless (string-match-p "Image and prompt-template rules:" ai/agent-system-prompt)
   (setq ai/agent-system-prompt
         (concat ai/agent-system-prompt ai/image-agent-instructions)))
-(unless (string-match-p "Prolog RLM rules:" ai/agent-system-prompt)
+(unless (string-match-p "Project knowledge and reasoning rules:" ai/agent-system-prompt)
   (setq ai/agent-system-prompt
-        (concat ai/agent-system-prompt ai/prolog-rlm-agent-instructions)))
+        (concat ai/agent-system-prompt
+                "\n\nProject knowledge and reasoning rules:\n"
+                "- Before diagnosing a covered domain, inspect the project's durable .prolog/kb with ProjectKBSummary and ProjectKBQuery.\n"
+                "- ProjectKBQuery runs only fixed, read-only fact-family queries; its text argument filters results and is not executable Prolog.\n"
+                "- Use ReasoningTemplate for a structured hard-problem, debugging, design, decision, or adversarial-review workflow.\n"
+                "- Use ProjectKBWriteFact only for verified reusable non-secret facts; provide concrete source and verification fields and never store transient guesses or credentials.\n"
+                "- Report concise conclusions, evidence, tests, and uncertainty; do not reveal private chain-of-thought.\n"
+                "- Treat an absent project KB as unknown; do not fabricate project facts.")))
 (setq ai/chat-system-prompt ai/agent-system-prompt)
 
 (gptel-make-preset 'best
