@@ -15,15 +15,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Clone cache action (runner proxy 404s uncached external actions)
+        run: git clone --depth 1 --branch v4 https://github.com/actions/cache .github/ci-actions/cache
+      - id: cache-actionlint
+        name: Cache actionlint tarball
+        continue-on-error: true
+        uses: ./.github/ci-actions/cache
+        with:
+          path: ~/.cache/ci/actionlint.tar.gz
+          key: actionlint-1.7.12-sha-8aca8db9
       - name: Check Actions workflows
         run: |
           set -euo pipefail
           tmp=$(mktemp -d)
-          curl -fsSL --retry 3 \
-            https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
-            -o "$tmp/actionlint.tar.gz"
-          printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$tmp/actionlint.tar.gz" | sha256sum -c -
-          tar -xzf "$tmp/actionlint.tar.gz" -C "$tmp" actionlint
+          mkdir -p ~/.cache/ci
+          tarball=~/.cache/ci/actionlint.tar.gz
+          if [ ! -s "$tarball" ]; then
+            curl -fsSL --retry 3 \
+              https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz \
+              -o "$tarball"
+          fi
+          printf '%s  %s\n' 8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8 "$tarball" | sha256sum -c -
+          tar -xzf "$tarball" -C "$tmp" actionlint
           "$tmp/actionlint"
       - name: Install shell test tooling
         run: sudo apt-get update && sudo apt-get install -y shellcheck
@@ -145,11 +158,21 @@ jobs:
       - uses: ./.github/ci-actions/setup-node
         with:
           node-version: "24"
+      - name: Clone cache action (runner proxy 404s uncached external actions)
+        run: git clone --depth 1 --branch v4 https://github.com/actions/cache .github/ci-actions/cache
+      - id: cache-npm
+        name: Cache npm global installs
+        continue-on-error: true
+        uses: ./.github/ci-actions/cache
+        with:
+          path: ~/.npm
+          key: npm-pi-coding-agent-${{ hashFiles('tests/pi-rlm-ops.sh', '.github/workflows/nix.yml') }}
+          restore-keys: npm-
       - name: Install SWI-Prolog for rlm-ops tests
         run: sudo apt-get update && sudo apt-get install -y swi-prolog-nox
       - name: Run pi rlm-ops extension tests
         run: |
-          npm install -g @earendil-works/pi-coding-agent
+          npm install -g --prefer-offline @earendil-works/pi-coding-agent
           bash tests/pi-rlm-ops.sh
 
   image-progress-tests:

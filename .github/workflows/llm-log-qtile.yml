@@ -27,8 +27,22 @@ jobs:
         run: test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
       # Runner-image python3 in a venv; the setup-python remote action is
       # not in the proxy cache and was never fetched successfully here.
-      - name: Create Python venv from the runner image
-        run: python3 --version && python3 -m venv .venv
+      - name: Clone cache action (runner proxy 404s uncached external actions)
+        run: git clone --depth 1 --branch v4 https://github.com/actions/cache .github/ci-actions/cache
+      - id: cache-venv
+        name: Cache pip venv
+        continue-on-error: true
+        uses: ./.github/ci-actions/cache
+        with:
+          path: .venv
+          key: venv-qtile-0.37.0-${{ hashFiles('.github/workflows/llm-log-qtile.yml', '.config/qtile/llm_log_client.py') }}
+          restore-keys: venv-qtile-0.37.0-
+      - name: Create Python venv from the runner image (if uncached)
+        run: |
+          python3 --version
+          if [ ! -x .venv/bin/python ]; then
+            python3 -m venv .venv
+          fi
       - name: Install actual Qtile and Cairo for compatibility tests
         run: .venv/bin/pip install 'qtile==0.37.0'
       - name: Quota models, HTTP, graph geometry, Cairo, widgets and Org parity
