@@ -19,14 +19,16 @@
 (defconst org-roam-dailies-warning-test--root
   (file-name-as-directory (make-temp-file "org-roam-dailies-test-" t)))
 
-(defun org-roam-dailies-warning-test--capture (file args)
-  "Call the advice in a buffer visiting FILE and return forwarded arguments."
+(defun org-roam-dailies-warning-test--run (file args callback)
+  "Run advice in a buffer visiting FILE, calling CALLBACK inside the advice."
   (with-temp-buffer
     (setq buffer-file-name file
           org-roam-directory (expand-file-name "notes" org-roam-dailies-warning-test--root)
           org-roam-dailies-directory "daily")
     (apply #'org-roam-dailies-silence-auto-save-banner
-           (lambda (&rest forwarded) forwarded)
+           (lambda (&rest forwarded)
+             (funcall callback)
+             forwarded)
            args)))
 
 (ert-deftest org-roam-dailies-warning-test-silences-only-daily-warn-argument ()
@@ -35,8 +37,18 @@
          (args '(file-error t noauto t nil)))
     (make-directory (file-name-directory file) t)
     (write-region "" nil file nil 'silent)
-    (should (equal (org-roam-dailies-warning-test--capture file args)
-                   '(file-error nil noauto t nil)))))
+    (let ((messages nil))
+      (cl-letf (((symbol-function 'message)
+                 (lambda (format-string &rest message-args)
+                   (push (apply #'format-message format-string message-args)
+                         messages))))
+        (should (equal (org-roam-dailies-warning-test--run
+                        file args
+                        (lambda ()
+                          (message "%s" "2026-12-29.org has auto save data; consider M-x recover-this-file")
+                          (message "%s" "keep this informational message")))
+                       args)))
+      (should (equal (nreverse messages) '("keep this informational message"))))))
 
 (ert-deftest org-roam-dailies-warning-test-preserves-warn-outside-dailies ()
   (let* ((file (expand-file-name "notes/2026-12-29.org"
@@ -44,7 +56,7 @@
          (args '(file-error t noauto t nil)))
     (make-directory (file-name-directory file) t)
     (write-region "" nil file nil 'silent)
-    (should (equal (org-roam-dailies-warning-test--capture file args)
+    (should (equal (org-roam-dailies-warning-test--run file args #'ignore)
                    args))))
 
 (ert-deftest org-roam-dailies-warning-test-does-not-match-similar-prefix ()
@@ -53,7 +65,7 @@
          (args '(file-error t noauto t nil)))
     (make-directory (file-name-directory file) t)
     (write-region "" nil file nil 'silent)
-    (should (equal (org-roam-dailies-warning-test--capture file args)
+    (should (equal (org-roam-dailies-warning-test--run file args #'ignore)
                    args))))
 
 (provide 'org-roam-dailies-warning-test)

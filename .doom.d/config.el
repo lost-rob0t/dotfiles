@@ -490,7 +490,7 @@ LANGUAGE is a string referring to one of orb-babel's supported languages.
         )))
 
 (defun org-roam-dailies-silence-auto-save-banner (fn &rest args)
-  "Drop WARN when visiting a file under Org-roam's dailies directory."
+  "Suppress only Emacs's auto-save recovery banner for Org-roam dailies."
   (let* ((daily-directory
           (when (and (boundp 'org-roam-directory)
                      (boundp 'org-roam-dailies-directory)
@@ -504,7 +504,23 @@ LANGUAGE is a string referring to one of orb-babel's supported languages.
          (file (and daily-directory buffer-file-name
                     (ignore-errors (file-truename buffer-file-name)))))
     (if (and file (string-prefix-p daily-directory file))
-        (apply fn (car args) nil (cddr args))
+        (let ((original-message (symbol-function 'message)))
+          (require 'cl-lib)
+          (cl-letf (((symbol-function 'message)
+                     (lambda (format-string &rest message-args)
+                       (let ((text
+                              (and (stringp format-string)
+                                   (condition-case nil
+                                       (apply #'format-message
+                                              format-string message-args)
+                                     (error nil)))))
+                         (unless (and text
+                                      (string-match-p
+                                       "has auto save data; consider"
+                                       text))
+                           (apply original-message
+                                  format-string message-args))))))
+            (apply fn args)))
       (apply fn args))))
 (advice-add 'after-find-file :around #'org-roam-dailies-silence-auto-save-banner)
 
