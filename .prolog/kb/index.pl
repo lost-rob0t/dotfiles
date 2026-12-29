@@ -58,3 +58,4 @@
 :- consult("chatgpt_desktop").
 :- consult("osint_ops").
 :- consult("llm_tools").
+:- consult("pdf2epub").

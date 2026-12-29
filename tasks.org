@@ -143,3 +143,14 @@ fido2-keyfile enroll
 #+begin_src shell :results output
 fido2-keyfile derive
 #+end_src
+
+*** PDF -> EPUB (calibre)
+
+=pdf2epub= converts every PDF anywhere under a directory to the sibling
+EPUB (via calibre's =ebook-convert=). Existing EPUBs are skipped unless
+=--force= is given. Point this at your ebook directory.
+
+#+Name: pdf2epub
+#+begin_src shell :results output
+pdf2epub ~/Documents/ebooks
+#+end_src

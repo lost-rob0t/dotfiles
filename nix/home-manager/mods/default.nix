@@ -58,5 +58,6 @@
     ./worktree-gc.nix
     ./fido-keyfile.nix
     ./nix-gl.nix
+    ./pdf2epub.nix
   ];
 }
