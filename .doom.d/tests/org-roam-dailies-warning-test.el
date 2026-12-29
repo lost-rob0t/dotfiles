@@ -9,9 +9,9 @@
     (with-temp-buffer
       (insert-file-contents config)
       (unless (search-forward
-               "(defun org-roam-dailies-silence-auto-save-banner" nil t)
+               "(defun org-dailies-silence-auto-save-banner" nil t)
         (error "Dailies warning advice is missing from %s" config))
-      (backward-char (length "(defun org-roam-dailies-silence-auto-save-banner"))
+      (backward-char (length "(defun org-dailies-silence-auto-save-banner"))
       (eval (read (current-buffer))))))
 
 (org-roam-dailies-warning-test--load-config-function)
@@ -25,7 +25,7 @@
     (setq buffer-file-name file
           org-roam-directory (expand-file-name "notes" org-roam-dailies-warning-test--root)
           org-roam-dailies-directory "daily")
-    (apply #'org-roam-dailies-silence-auto-save-banner
+    (apply #'org-dailies-silence-auto-save-banner
            (lambda (&rest forwarded)
              (funcall callback)
              forwarded)
