@@ -489,6 +489,38 @@ LANGUAGE is a string referring to one of orb-babel's supported languages.
                               "#+TITLE: ${title}\n#+CREATED: %U\n#+LAST_MODIFIED: %U\n\n"))
         )))
 
+(defun org-dailies-silence-auto-save-banner (fn &rest args)
+  "Suppress the auto-save recovery banner under `org-directory/daily'."
+  (let* ((daily-directory
+          (and (stringp org-directory)
+               (ignore-errors
+                 (file-name-as-directory
+                  (file-truename
+                    (expand-file-name "daily" org-directory))))))
+         (file (and daily-directory
+                    (stringp buffer-file-name)
+                    (ignore-errors (file-truename buffer-file-name)))))
+    (if (and file (string-prefix-p daily-directory file))
+        (let ((original-message (symbol-function 'message)))
+          (require 'cl-lib)
+          (cl-letf (((symbol-function 'message)
+                     (lambda (format-string &rest message-args)
+                       (let ((text
+                              (and (stringp format-string)
+                                   (condition-case nil
+                                       (apply #'format-message
+                                              format-string message-args)
+                                     (error nil)))))
+                         (unless (and text
+                                      (string-match-p
+                                       "has auto save data; consider"
+                                       text))
+                           (apply original-message
+                                  format-string message-args))))))
+            (apply fn args)))
+      (apply fn args))))
+(advice-add 'after-find-file :around #'org-dailies-silence-auto-save-banner)
+
 (defun url2org (begin end)
   "Download a webpage from selected url and convert to org."
   (interactive "r")
