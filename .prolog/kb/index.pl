@@ -56,5 +56,4 @@
 :- consult("pi_extension").
 
 :- consult("chatgpt_desktop").
-:- consult("osint_ops").
 :- consult("llm_tools").
