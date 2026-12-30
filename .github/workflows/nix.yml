@@ -7,15 +7,6 @@ on:
       - master
       - agent/**
 
-# One nix.yml run at a time across the repo. The shared runner is a 10-slot
-# box saturated by dozens of concurrent runs from other PRs (whole-job
-# OOM/starvation observed); serializing keeps each run's axes from starving
-# the box alongside other PRs' jobs. Same pattern as zara's zara-gate.
-# Cancel stays false so an in-flight gate is never discarded.
-concurrency:
-  group: dotfiles-nix-gate
-  cancel-in-progress: false
-
 jobs:
   shell-scripts:
     # Shell lint/contract tests + actionlint. Independent of the literate,
