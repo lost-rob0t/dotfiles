@@ -51,3 +51,12 @@ workflow_fix(external_repo_checkouts, plain_git_clone_run_step_with_pinned_sha).
 % carries a v4 tag).
 workflow_failure(actions_setup_node, runner_git_proxy_404s_uncached_action).
 workflow_fix(actions_setup_node, clone_setup_node_as_local_action).
+
+% 2026-12-29: qtile axis green on the real runner — the old suite insertion
+% plumbing (one upsert_sample per 20k-bucket fixture) dominated CI time.
+% Fixture batches inserts into one connection + one transaction; the whole
+% suite runs in ~1.4s locally and ~1m20s on the runner. Run 19496:
+% shell-scripts/literate-ert/qtile/pi-rlm-ops all success, plus
+% image-progress-tests; logos skipped by design (GitHub-only).
+workflow_cache_fix(all_workflows, vendored_actions_cache_fail_soft).
+workflow_gate_evidence('Nix / shell-scripts + literate-ert + qtile + pi-rlm-ops', green_run_19496).
