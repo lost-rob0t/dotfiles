@@ -39,7 +39,7 @@ PROGRAM=$(cat <<'EOF'
   (require 'ai-dashboard)
   (ai/dashboard-register-gptel-tools)
   (ai/image-register-gptel-tools)
-  (ai/prolog-rlm-register-gptel-tool)
+   (ai/project-kb-register-gptel-tools)
   (let ((count-name
          (lambda (name)
            (cl-loop for (_category . tools) in gptel--known-tools
@@ -55,7 +55,9 @@ PROGRAM=$(cat <<'EOF'
                     "DashboardRemoveCard"
                     "GenerateImage" "EditImage"
                     "ListPromptTemplates" "ReadPromptTemplate"
-                    "PrologRLM" "Read" "Glob" "Grep" "Edit" "Write"))
+                     "ProjectKBSummary" "ProjectKBQuery" "ProjectKBWriteFact"
+                     "ReasoningTemplate"
+                     "Read" "Glob" "Grep" "Edit" "Write"))
       (unless (gptel-get-tool name)
         (error "missing tool %s" name))
       (unless (= 1 (funcall count-name name))
@@ -64,7 +66,8 @@ PROGRAM=$(cat <<'EOF'
   (message "LLM-STACK-OK")
   (require 'ai-todo-test)
   (require 'ai-dashboard-test)
-  (require 'ai-prolog-rlm-test)
+   (require 'ai-project-kb-test)
+   (require 'ai-mcp-test)
   (require 'ai-image-progress-test)
   (require 'ai-agent-tool-result-test)
   (require 'prompt-lib-test)
