@@ -786,3 +786,19 @@ fido2-keyfile enroll
 #+begin_src shell :results output
 fido2-keyfile derive
 #+end_src
+
+
+* Learning Mode
+A tiny persistent list of topics the Learning Mode Emacs module tracks — one
+top-level Org heading per topic in =learning-mode-topics-file=.  See
+=.doom.d/autoload/learning-mode.org= for the full docs.
+
+#+Name: learning-mode-open-topics
+#+begin_src emacs-lisp
+(learning-mode-open)
+#+end_src
+
+#+Name: learning-mode-add-topic
+#+begin_src emacs-lisp
+(learning-mode-add (read-string "Learning Mode topic: "))
+#+end_src
