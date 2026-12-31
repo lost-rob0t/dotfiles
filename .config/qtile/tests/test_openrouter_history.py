@@ -191,8 +191,32 @@ class OpenRouterHistoryTests(unittest.TestCase):
         return sorted(accepted)
 
     def _insert_fixture(self, plan, path):
+        # One connection and one transaction for the whole fixture. One
+        # upsert_sample call per bucket would reopen the connection and
+        # re-run the CREATE TABLE IF NOT EXISTS preamble per row, so a
+        # 20k-bucket fixture took 20k of that overhead — the dominant
+        # cost of this suite (and of the qtile CI axis on the shared
+        # runner). Rows, values and the dedup/query assertions are
+        # unchanged; only the plumbing is batched.
+        rows = []
         for bucket_start, bucket_seconds, source in plan:
-            MODULE.upsert_sample(bucket_start, bucket_seconds, 60, 6, source=source, path=path)
+            start = MODULE._epoch(bucket_start)
+            duration = max(int(bucket_seconds), 1)
+            rows.append((start, duration, 60, 6, None, source))
+        with closing(MODULE._connect(path)) as connection, connection:
+            connection.executemany(
+                """
+                INSERT INTO usage_samples
+                    (bucket_start, bucket_seconds, input_tokens, output_tokens, spend, source)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(bucket_start, bucket_seconds) DO UPDATE SET
+                    input_tokens=excluded.input_tokens,
+                    output_tokens=excluded.output_tokens,
+                    spend=COALESCE(excluded.spend, usage_samples.spend),
+                    source=excluded.source
+                """,
+                rows,
+            )
 
     def test_dedup_matches_pairwise_reference_on_mixed_granularities(self):
         import random
