@@ -14,6 +14,13 @@
 % starintel_conky.pl; without multifile, the later file's static
 % redefinition silently abolished the earlier registry's facts.
 :- multifile literate_pair/2.
+% Fact relations shared across KB files; declaring them multifile keeps
+% facts from later files from silently abolishing earlier ones.
+:- multifile behavior/2.
+:- multifile override_note/2.
+:- multifile regression_test/2.
+:- multifile tasks_org_blocks/1.
+:- multifile nix_package/2.
 
 :- consult("home_manager_ownership").
 :- consult("starintel_admin").
