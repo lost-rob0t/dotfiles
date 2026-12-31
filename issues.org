@@ -32,6 +32,18 @@ to =* Tracked=.  You can override the defaults by adding properties to the
 inbox heading (=KIND=, =SEVERITY=, =MILESTONE=).
 
 * Inbox
+** FEAT: gptel: add a NanoGPT OpenAI-compatible provider
+:PROPERTIES:
+:KIND: feature
+:SEVERITY: medium
+:END:
+
+** FEAT: In emacs map a key to create a new git worktree. spc g w n -> new worktree from new branch. spc g w s -> select existing worktree. Configure the default worktree dir in ~/git/worktrees
+:PROPERTIES:
+:KIND: feature
+:SEVERITY: medium
+:END:
+
 * Tracked
 ** ISSUE-0002: wire distro.el capture into doom
 :PROPERTIES:
