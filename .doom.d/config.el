@@ -52,6 +52,62 @@
 
 (setq org-src-tab-acts-natively nil)
 
+(use-package! writeroom-mode
+  :init
+  ;; Line numbers are disabled while the mode is active, so the writing
+  ;; area must not leave a margin for them.
+  (setq writeroom-added-width-left 0)
+  :config
+  (defvar +focused-editing/saved-chrome nil
+    "Chrome state captured when `writeroom-mode' is enabled.
+Alist with :line-numbers, :tildes and :gutter booleans.")
+
+  (defun +focused-editing/disable-chrome ()
+    "Disable line numbers, fringe tildes and the VC gutter while the mode is active."
+    (setq +focused-editing/saved-chrome
+          (list :line-numbers (bound-and-true-p display-line-numbers-mode)
+                :tildes (bound-and-true-p vi-tilde-fringe-mode)
+                :gutter (bound-and-true-p vc-gutter-mode)))
+    (display-line-numbers-mode -1)
+    (when (fboundp 'vi-tilde-fringe-mode)
+      (vi-tilde-fringe-mode -1))
+    (when (fboundp 'vc-gutter-mode)
+      (vc-gutter-mode -1)))
+
+  (defun +focused-editing/restore-chrome ()
+    "Restore the chrome state captured by `+focused-editing/disable-chrome'."
+    (when-let* ((saved +focused-editing/saved-chrome))
+      (when (plist-get saved :line-numbers)
+        (display-line-numbers-mode 1))
+      (when (and (plist-get saved :tildes) (fboundp 'vi-tilde-fringe-mode))
+        (vi-tilde-fringe-mode 1))
+      (when (and (plist-get saved :gutter) (fboundp 'vc-gutter-mode))
+        (vc-gutter-mode 1))
+      (setq +focused-editing/saved-chrome nil)))
+
+  (add-hook 'writeroom-mode-enable-hook #'+focused-editing/disable-chrome)
+  (add-hook 'writeroom-mode-disable-hook #'+focused-editing/restore-chrome)
+
+  ;; The LLM assist binding also lives inside the writeroom buffer.
+  (define-key writeroom-mode-map (kbd "C-c A") #'+focused-editing/llm-assist))
+
+(map! :leader
+      :desc "Focused writing (writeroom)" "t R" #'writeroom-mode
+      :desc "Grammar/style assist (LLM)" "t A" #'+focused-editing/llm-assist)
+
+(defvar +focused-editing/writing-directive
+  "Operator-facing instructions for every gptel request raised from the
+focused-editing environment.  Ask the LLM to act as a grammar and style
+coach: point out each problem, give the corrected text, and add one
+learning note per issue.")
+
+(defun +focused-editing/llm-assist ()
+  "Send the current region (or buffer text up to point) to gptel for
+grammar, style and learning feedback, inserting the response after point."
+  (interactive)
+  (require 'gptel-request)
+  (gptel-request nil :system +focused-editing/writing-directive))
+
 (defvar browse-url-brave-program "brave")
 (defvar browse-url-brave-arguments nil)
 
