@@ -34,6 +34,7 @@
     ./org-logseq-sync.nix
     ./kb-roam.nix
     ./hackmode.nix
+    ./hackmode-mcp.nix
     ./node-red.nix
     ./security.nix
     ./nim.nix
