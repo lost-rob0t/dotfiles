@@ -6,10 +6,11 @@
 
 Consortium is the sole AI workflow authority; Emacs is its face.  All
 AI flows through the daemon (emacs client -> NDJSON session ->
-consortium daemon -> Prolog-RLM -> provider).  The provider is the
-z.ai GLM Coding Plan; the secret lives in auth-source
-(~/.authinfo.gpg, machine api.z.ai, login opencode) or the ZAI_API_KEY
-env var — never in repo files.
+consortium daemon -> Prolog-RLM -> provider).  The default provider is
+NanoGPT (OpenAI-compatible endpoint at api.nano-gpt.com); the secret lives
+in ~/.config/nanogpt/api-key (read at daemon connect time, injected into
+the daemon environment as NANOGPT_API_KEY) — never in repo files or the
+wire protocol.
 
 Canonical source: https://git.starintel.actor/starintel-labs/consortium
 (GitHub lost-rob0t/consortium is archived read-only.)
@@ -38,6 +39,7 @@ run the six-phase machine unless you ask.
 | C-c c a | apply last refactor              | explicit human confirm    |
 | C-c c i | toggle ghost text (cghost)       | TAB accepts, any edit or C-g discards |
 | C-c c s | send task                        | ADARD-style task run (uses configured mode) |
+| C-c c I | starintel sub-menu               | run-log, xref fallback, advisory region Q&A/docs |
 
 M-x consortium opens the transient menu (same commands).
 
@@ -49,12 +51,13 @@ commands attach bounded buffer context automatically.
 
 * Wiring
 
-- starintel-ide-init.el loads the Consortium emacs stack.  After PR
-  starintel-labs/consortium#9 merges, flip its load-path from the
-  consortium-fix-daemon-stderr worktree to
-  ~/starintel/consortium/emacs.
-- Daemon binary: nix build consortium#consortium (wrapped at
-  ~/.local/bin/consortium).
+- =lisp/starintel-ide-init.el= loads =~/starintel/consortium/emacs= and
+  enables =consortium-ade-mode= fail-open.
+- Provider: NanoGPT OpenAI-compatible endpoint; key stays in
+  =~/.config/nanogpt/api-key=; model =thinkingmachines/inkling-2-mini=.
+- =C-c c= opens the Consortium ADE; =C-c c I= exposes the StarIntel
+  run-log, local xref fallback, and advisory region Q&A/documentation.
+- Daemon binary: =~/.local/bin/consortium= (Nix-built).
 
 * Budgets and authority
 
