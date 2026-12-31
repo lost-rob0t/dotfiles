@@ -59,3 +59,4 @@
 :- consult("osint_ops").
 :- consult("llm_tools").
 :- consult("pdf2epub").
+:- consult("yacy_websearch").

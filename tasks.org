@@ -2,6 +2,11 @@
 
 
 * Updates
+#+Name: Start local YaCy
+#+begin_src sh :results output
+systemctl --user enable --now yacy.service
+#+end_src
+
 #+Name: Update system
 #+begin_src sh :async :results output file :file /tmp/update-output.txt :dir /sudo::/home/unseen/.dotfiles
 nix flake update

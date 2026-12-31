@@ -22,6 +22,8 @@
     starintelHarness.zaiDirect = true;
   };
 
+  yacy.enable = true;
+
   opencode.web = {
     enable = true;
     hostname = "127.0.0.1";
