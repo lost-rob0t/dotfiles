@@ -211,6 +211,7 @@
 
       homeManagerModules = {
         nodeRed = import ./nix/home-manager/mods/node-red.nix;
+        starintel-server = import ./nix/home-manager/mods/starintel-server.nix;
       };
 
       homeConfigurations = {
@@ -555,6 +556,7 @@
         };
         starintel-admin = starintelAdminCheck;
         zara-server = import ./tests/zara-server.nix { inherit homeConfigurations lib pkgs; };
+        starintel-server = import ./tests/starintel-server.nix { inherit home-manager lib pkgs; };
         zara-all-plugins = zaraAllPluginsCheck;
         zara-emacs-expert = zaraExperts.emacs;
         zara-expert-library = zaraExperts.library;
