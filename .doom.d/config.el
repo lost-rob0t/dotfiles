@@ -934,32 +934,8 @@ strings."
   (let ((gptel--system-message (alist-get 'time-boxer gptel-directives)))
     (gptel "*TODO boxer*" nil (ai/todo-list-todos-with-context '(and (or (todo) (todo "STRT" "LOOP" "PROJ")) (ts))) t)))
 
-(use-package! mcp
-  :after gptel
-  :commands (mcp-hub-start-all-server gptel-mcp-connect)
-  :custom
-  (mcp-hub-servers
-   `(("fetch" . (:command "npx" :args ("mcp-fetch-server")))
-     ("filesystem" . (:command "npx"
-                      :args ("-y" "@modelcontextprotocol/server-filesystem"
-                             ,(expand-file-name "~/Documents/Projects")
-                             ,(expand-file-name "~/common-lisp")
-                             ,(expand-file-name "~/.dotfiles"))))))
-  :config
-  (require 'gptel-integrations)
-  (require 'mcp-hub)
-  (let ((discord-launcher (executable-find "discord-mcp-launcher"))
-        (discord-token
-         (ignore-errors
-           (nsa/auth-source-get :host "discord" :user "bot" :max 1))))
-    (when (and discord-launcher
-               (stringp discord-token)
-               (> (length discord-token) 0))
-      (add-to-list
-       'mcp-hub-servers
-       `("discord" . (:command ,discord-launcher
-                      :env (:DISCORD_TOKEN ,discord-token))))))
-  (gptel-mcp-connect))
+(setq ai/mcp-enabled-servers '("websearch")
+      ai/mcp-auto-connect t)
 
 (map! :leader
       :desc "gptel" :n "y y" #'gptel

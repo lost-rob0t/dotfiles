@@ -70,6 +70,15 @@
   (ai/mcp-connect-all noerror))
 
 ;;;###autoload
+(defun +llm/mcp-configure (&optional servers)
+  "Choose which MCP servers gptel may connect to."
+  (interactive)
+  (require 'ai-mcp)
+  (if (called-interactively-p 'interactive)
+      (call-interactively #'ai/mcp-configure)
+    (ai/mcp-configure servers)))
+
+;;;###autoload
 (defun +llm/proxmox-register (&optional noerror)
   "Register the Proxmox MCP server."
   (interactive)

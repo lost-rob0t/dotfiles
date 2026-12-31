@@ -194,39 +194,64 @@ The normal browser authorization-code flow is used locally.  Over SSH, set
 
 * MCP startup
 
-Configured MCP servers are started after gptel loads, and their tools are
-registered with the active gptel session.  Optional launcher-backed servers are
-non-fatal when their executable, config, or secret is absent.
+Only servers in =ai/mcp-enabled-servers= are registered and connected. The
+default allow-list contains only the meta websearch server; Proxmox, UniFi,
+and Discord remain disabled until explicitly selected. Configure the list
+interactively with =M-x ai/mcp-configure= or from Lisp:
 
 Useful commands:
 
 #+begin_src emacs-lisp
-M-x +llm/mcp-connect-all
-M-x +llm/proxmox-connect
-M-x +llm/discord-connect
+(ai/mcp-configure '("websearch" "proxmox"))
+(ai/mcp-configure '("websearch" "unifi-udmp" "discord"))
+(ai/mcp-configure nil) ; disable every server
+M-x +llm/mcp-configure
 #+end_src
 
-The generated Doom autoloads now define the MCP customization variables before
-any deferred callback reads them.  This prevents the former
-=void-variable +llm/proxmox-config-file= startup failure.
+Explicit per-server connect commands also enforce the allow-list. Available
+names are =websearch=, =proxmox=, =unifi-udmp=, and =discord=. The config is
+an in-memory allow-list and never stores credentials.
+
+The generated Doom autoloads define MCP commands before deferred startup. A
+missing executable, config, or secret is non-fatal at startup; an explicitly
+requested but disabled server is rejected with guidance to use
+=ai/mcp-configure=.
 
 * Proxmox MCP
 
-Proxmox runs inside the Emacs stack through =gptel= and =mcp.el=.  There is no
-OpenCode dependency or OpenCode configuration.
+Proxmox is an optional Emacs =gptel= MCP server, disabled by default. There is
+no OpenCode dependency or OpenCode configuration for the Emacs launcher.
 
-Apply Home Manager, initialize the secret JSON file, edit it, and connect:
+Apply Home Manager, initialize the secret JSON file, edit it, then explicitly
+opt in through the MCP chooser (or =ai/mcp-configure= in Lisp):
 
 #+begin_src shell
 home-manager switch --flake ~/.dotfiles#unseen@logos
 proxmox-mcp-init
 $EDITOR ~/.config/proxmox-mcp/config.json
+M-x +llm/mcp-configure RET proxmox RET
 #+end_src
 
 The generated template includes API-token authentication, SSH node mappings,
-and a deny-all command policy.  Keep the real =config.json= outside Git.  Once
-the config and launcher exist, normal gptel startup registers the server
-automatically.
+and a deny-all command policy. Keep the real =config.json= outside Git. The
+server is not registered or started unless explicitly selected; the selected
+server names are persisted in =~/.config/gptel/mcp-servers.json= with mode 0600
+and contain no credentials.
+
+* Project KB and reasoning tools
+
+The project agent exposes =ProjectKBSummary= and =ProjectKBQuery= for the
+current repository's =.prolog/kb/index.pl=. Queries are constrained to known
+fact families, use project-local read-only Prolog, and treat user text only as
+a literal filter. The confirmed =ProjectKBWriteFact= tool appends a verified,
+non-secret fact to a fixed typed facts file, updates the index, and validates
+the result before returning; it never evaluates generated Prolog. The legacy
+PrologRLM gptel tool has been removed from this Emacs surface.
+
+=ReasoningTemplate= provides reusable workflows for hard problems, debugging,
+design, decisions, and adversarial reviews. These guide the active model rather
+than running another hidden reasoning model; they require concise evidence and
+uncertainty, not private chain-of-thought.
 
 * Agent file tools
 
