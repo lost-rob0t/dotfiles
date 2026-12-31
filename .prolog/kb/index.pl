@@ -21,6 +21,7 @@
 :- multifile regression_test/2.
 :- multifile tasks_org_blocks/1.
 :- multifile nix_package/2.
+:- multifile fix/2.
 
 :- consult("home_manager_ownership").
 :- consult("starintel_admin").
