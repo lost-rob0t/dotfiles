@@ -4,7 +4,10 @@
  ;; Your init file should contain only one such instance.
  ;; If there is more than one, they won't work right.
  '(safe-local-variable-values
-   '((org-export-initial-scope . buffer) (org-id-link-to-org-use-id)
+   '((eval progn (require 'starintel-social-roam nil t)
+      (when (fboundp 'starintel-social-roam-vault-setup)
+       (starintel-social-roam-vault-setup)))
+     (org-export-initial-scope . buffer) (org-id-link-to-org-use-id)
      (org-export-with-broken-links . t) (org-export-with-title . t)
      (org-export-with-properties) (eval require 'org-make-toc)
      (eval let*

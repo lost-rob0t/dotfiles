@@ -517,17 +517,17 @@
         "prolog-rlm": "prolog-rlm_2"
       },
       "locked": {
-        "lastModified": 1797507588,
-        "narHash": "sha256-oCOEXmZ/V0VLFTdFTcn3swswwbCGnYmnYiFSApxPSfA=",
+        "lastModified": 1797637099,
+        "narHash": "sha256-T739Dn/gDcLuuTHcUlDSeNbTlqI+04c+5IMZT8Q5M0s=",
         "ref": "master",
-        "rev": "61ead63d6af867cba3b2c09e3ed3ae2a7476418c",
-        "revCount": 5022,
+        "rev": "0ad5308018b097b1da9dbe2f2a556238f43ccc96",
+        "revCount": 5173,
         "type": "git",
         "url": "https://git.starintel.actor/nsaspy/zara"
       },
       "original": {
         "ref": "master",
-        "rev": "61ead63d6af867cba3b2c09e3ed3ae2a7476418c",
+        "rev": "0ad5308018b097b1da9dbe2f2a556238f43ccc96",
         "type": "git",
         "url": "https://git.starintel.actor/nsaspy/zara"
       }
