@@ -221,3 +221,22 @@ agent_issue_evidence(zara_pair_key_mismatch_after_local_nuke_2026_12_18,
      server_desktop_wake_units_active_port_6060_listening,
      keyring_backend_freedesktop_secrets_via_keepassxc]).
 
+
+%% ---- 2027-01-01: SMB share 99% full; .recycle held 963GiB retired snapshots ----
+%% Operator asked what filled the share, then requested clearing .recycle
+%% and a monthly cleanup timer. Root cause: retired hourly starintel
+%% snapshots were moved into the share .recycle and never pruned.
+agent_issue(share_recycle_full_2027_01_01, 2027_01_01, share_storage,
+    signature(smb_share_99_percent_full_recycle_snapshots), resolved).
+agent_issue_evidence(share_recycle_full_2027_01_01,
+    [df_2tb_share_22g_avail,
+     du_recycle_963gib,
+     du_recycle_backups_66_starintel_tarballs_hourly_nov1_8,
+     du_datasets_745gib_backups_205gib]).
+agent_issue_root_cause(share_recycle_full_2027_01_01,
+    retired_hourly_snapshots_accumulated_in_share_recycle_without_cleanup).
+agent_issue_resolution(share_recycle_full_2027_01_01,
+    monthly_starintel_recycle_cleanup_timer_and_manual_clear).
+agent_issue_outcome(share_recycle_full_2027_01_01,
+    fixed_live,
+    'manual clear freed share; monthly timer enabled in Home Manager and pending switch').

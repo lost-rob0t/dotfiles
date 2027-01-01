@@ -32,6 +32,7 @@
 :- consult("emacs_entrypoint").
 :- consult("android_doom_reuse").
 :- consult("zara_deployment").
+:- consult("share_backup").
 :- consult("zara_voice_validation").
 :- consult("zara_pairing").
 :- consult("llm_log").

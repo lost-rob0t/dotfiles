@@ -108,6 +108,16 @@ The old cron installer remains only as a compatibility path for machines not
 managed by Home Manager.  The canonical synchronization behavior lives in
 [[file:../../scripts/gpt-todos-sync.org][scripts/gpt-todos-sync.org]].
 
+* Share backups and recycle cleanup
+[[file:../../nix/home-manager/mods/starintel-backup.nix][starintel-backup.nix]]
+(=starintelBackup.enable=) mirrors =~/starintel= to the SMB share, writes rolling
+snapshots to =Backups/=, and clears the share's =.recycle= directory with the
+monthly =starintel-recycle-cleanup= systemd user timer.  The default calendar is
+=*-*-01 04:00:00= through =starintelBackup.recycleSchedule=.  Every job is
+guarded by the CIFS mount check and a per-job lock; the recycle cleanup deletes
+only the contents of the existing =.recycle= directory and keeps the directory
+itself.  Profiles that do not enable =starintelBackup= get no cleanup timer.
+
 * Nix GUI apps on non-NixOS hosts
 Nixpkgs mesa is patched to look for GL/GBM/Vulkan drivers in =/run/opengl-driver=,
 a path that only NixOS populates.  On the Arch host (=unseen@flake=) Nix GUI
