@@ -84,6 +84,25 @@ let
       && mv -f "$tmp" "$out"
     '';
   };
+
+  recycleCleanupScript = pkgs.writeShellApplication {
+    name = "starintel-recycle-cleanup";
+    runtimeInputs = [
+      pkgs.coreutils
+      pkgs.findutils
+      pkgs.gnugrep
+      pkgs.util-linux
+    ];
+    text = ''
+      recycle_dir="${cfg.shareDir}/.recycle"
+      uid=$(id -u)
+      ${mountGuard}
+      exec 9>/run/user/"$uid"/starintel-recycle-cleanup.lock
+      ${pkgs.util-linux}/bin/flock -n 9 || exit 0
+      [ -d "$recycle_dir" ] || exit 0
+      ${pkgs.findutils}/bin/find "$recycle_dir" -mindepth 1 -maxdepth 1 -delete
+    '';
+  };
 in
 {
   options.starintelBackup = {
@@ -121,6 +140,12 @@ in
       type = lib.types.int;
       default = 3;
       description = "Rolling days of tar.gz snapshots to keep (exact minute window).";
+    };
+
+    recycleSchedule = lib.mkOption {
+      type = lib.types.str;
+      default = "*-*-01 04:00:00";
+      description = "systemd OnCalendar expression for clearing the share .recycle directory.";
     };
   };
 
@@ -171,6 +196,29 @@ in
         AccuracySec = "1m";
         Persistent = true;
         Unit = "starintel-backup.service";
+      };
+      Install.WantedBy = [ "timers.target" ];
+    };
+
+    systemd.user.services.starintel-recycle-cleanup = {
+      Unit.Description = "Clear the SMB share .recycle directory";
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${recycleCleanupScript}/bin/starintel-recycle-cleanup";
+        TimeoutStartSec = "1h";
+        Nice = 10;
+        IOSchedulingClass = "best-effort";
+        IOSchedulingPriority = 7;
+      };
+    };
+
+    systemd.user.timers.starintel-recycle-cleanup = {
+      Unit.Description = "Clear the SMB share .recycle directory monthly";
+      Timer = {
+        OnCalendar = cfg.recycleSchedule;
+        Persistent = true;
+        AccuracySec = "5m";
+        Unit = "starintel-recycle-cleanup.service";
       };
       Install.WantedBy = [ "timers.target" ];
     };

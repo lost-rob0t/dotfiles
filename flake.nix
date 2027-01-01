@@ -555,6 +555,9 @@
         };
         starintel-admin = starintelAdminCheck;
         zara-server = import ./tests/zara-server.nix { inherit homeConfigurations lib pkgs; };
+        starintel-recycle-cleanup = import ./tests/starintel-recycle-cleanup.nix {
+          inherit homeConfigurations lib pkgs;
+        };
         zara-all-plugins = zaraAllPluginsCheck;
         zara-emacs-expert = zaraExperts.emacs;
         zara-expert-library = zaraExperts.library;
