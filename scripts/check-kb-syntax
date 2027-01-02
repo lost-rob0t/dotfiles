@@ -13,12 +13,13 @@ LINTER="$ROOT/.prolog/kb_lint.pl"
 
 check_file() {
     local file="$1"
-    # 1) Consult-time syntax errors
-    local consult_out
-    consult_out=$(swipl -q -g "catch(consult('$file'), E, (format('SYNTAX ~w: ~w~n', '$file', E), halt(1)))" -t halt 2>&1)
-    local rc=$?
-    if (( rc != 0 )); then
-        echo "$consult_out" | grep -v "^Warning" >&2
+    # 1) Consult-time errors. SWI prints syntax errors to stderr but can still
+    # exit 0, so inspect the captured output instead of trusting rc alone.
+    local consult_out rc
+    consult_out=$(swipl -q -g "catch(consult('$file'), E, (format('CONSULT_ERROR ~w: ~w~n', '$file', E), halt(1)))" -t halt 2>&1)
+    rc=$?
+    if (( rc != 0 )) || printf '%s\n' "$consult_out" | grep -Eq '^ERROR:|Syntax error|CONSULT_ERROR'; then
+        printf '%s\n' "$consult_out" | grep -Ev '^Warning' >&2 || true
         return 1
     fi
     # 2) Dot-atom lint (silent dict-syntax trap)
@@ -32,6 +33,25 @@ check_file() {
     return 0
 }
 
+check_loader() {
+    # 2) Whole-loader gate: consult index.pl exactly as agents do and fail on
+    # any consult-time error line, regardless of the process exit status.
+    local loader_out rc errs
+    loader_out=$(cd "$ROOT" && swipl -q -l .prolog/kb/index.pl -g halt 2>&1)
+    rc=$?
+    if (( rc != 0 )) || printf '%s\n' "$loader_out" | grep -Eq '^ERROR:|Syntax error'; then
+        errs=$(printf '%s\n' "$loader_out" | grep -E '^ERROR:|Syntax error' || true)
+        if [[ -n "$errs" ]]; then
+            printf '%s\n' "$errs" >&2
+        else
+            printf '%s\n' "$loader_out" >&2
+        fi
+        printf 'check-kb-syntax: loader failed (exit %s)\n' "$rc" >&2
+        return 1
+    fi
+    return 0
+}
+
 fail=0
 for f in "$KB"/*.pl "$ROOT/.prolog/handoff.pl"; do
     [[ -e "$f" ]] || continue
@@ -39,9 +59,12 @@ for f in "$KB"/*.pl "$ROOT/.prolog/handoff.pl"; do
         fail=1
     fi
 done
+if ! check_loader; then
+    fail=1
+fi
 
 if (( fail )); then
     echo "check-kb-syntax: FAILED" >&2
     exit 1
 fi
-echo "check-kb-syntax: OK ($(ls "$KB"/*.pl | wc -l) kb files + handoff)"
+echo "check-kb-syntax: OK ($(ls "$KB"/*.pl | wc -l) kb files + handoff + loader)"

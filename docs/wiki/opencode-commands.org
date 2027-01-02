@@ -53,6 +53,27 @@ Rules of the layers:
 - Project-local =.opencode/commands= and =.opencode/skills= keep
   OpenCode's native precedence and are never touched by Home Manager.
 
+* Non-mirrored surfaces (secrets and runtime state)
+
+These machine-local OpenCode surfaces are intentionally **not** mirrored
+into the repository or declarative Home Manager configuration.  Never import
+or commit them; the canonical policy lives in
+[[file:../../nix/home-manager/mods/opencode.org][nix/home-manager/mods/opencode.org]].
+
+- =~/.config/opencode/service.json= - automatic background-service
+  password; a per-machine secret, never declarative or inlined.
+- OAuth and MCP credentials - stored outside =opencode.json= by design and
+  provisioned interactively; never represented declaratively.
+- =~/.local/share/opencode/= - runtime sessions, state, and local database
+  in the XDG data home; belongs to the machine.
+- Config-root =package.json=, =bun.lock=, and =node_modules/= - vestigial
+  V1 npm debris; V2 plugin dependencies are declared via =plugins= in
+  =opencode.json= with npm version pins, and module activation cleans
+  regular foreign copies.
+
+Regression: =tests/opencode-nonmirror.sh= checks the ignored/untracked
+boundary and absence from the generated module.
+
 * Command declaration and generation
 
 Declare commands under =opencode.commands= in the OpenCode module.

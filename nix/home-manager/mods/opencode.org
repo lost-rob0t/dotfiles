@@ -100,6 +100,35 @@ the command-identity and optional-argument contract.  To add a model-selecting
 workflow, add it to =modelWorkerCommands= and implement model routing in the
 shared worker skill, never in command metadata.
 
+* Non-mirrored surfaces (secrets and runtime state)
+
+The following machine-local OpenCode surfaces are intentionally **not**
+mirrored into this repository or declarative Home Manager configuration
+(Forgejo #350, 2026-11-12).  Future agents and machine rebuilds must never
+import, commit, or inline them.
+
+- =~/.config/opencode/service.json= is the auto-generated OpenCode
+  background-service password.  It is a per-machine secret regenerated on
+  first run, never configuration; never mirror it into =nix/dotfiles=, never
+  commit it, and never inline it in a Home Manager module.
+- Provider OAuth tokens and MCP credentials are stored outside
+  =opencode.json= by design (documented upstream) and are provisioned
+  interactively through provider connect and MCP auth flows.  They must
+  never be represented declaratively.
+- =~/.local/share/opencode/= holds runtime state: sessions, state, and the
+  local database in the XDG data home.  It belongs to the machine, not to
+  the dotfiles.
+- Config-root =package.json=, =bun.lock=, and =node_modules/= are vestigial
+  V1-era npm debris.  V2 plugin dependencies are declared through =plugins=
+  in =opencode.json= with npm version pins, so no config-root =package.json=
+  is needed.  The module activation removes regular foreign copies (see
+  =opencodeLegacyDebris= above); these paths are never mirrored.
+
+The machine-checkable boundary is enforced by =tests/opencode-nonmirror.sh=
+(ignored paths, no tracked copies, no generated-module declarations) and
+recorded as =opencode_not_mirrored/2= facts in
+=.prolog/kb/opencode_commands.pl=.
+
 * Multi-module hook loading
 
     Install each entry as =opencode/plugins/<name>/index.ts= and load it

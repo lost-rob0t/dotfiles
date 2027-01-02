@@ -12,6 +12,12 @@ multi-module loading options (=opencode.hookPlugins=,
 [[file:opencode.org][opencode.org]], so further security hooks can be added
 here or in sibling modules without touching the base OpenCode module.
 
+Secret and runtime-state boundaries are intentionally outside declarative
+OpenCode configuration: =~/.config/opencode/service.json= (per-machine
+secret), OAuth/MCP credentials, =~/.local/share/opencode/= runtime state, and
+config-root npm debris are never mirrored into dotfiles.  See the
+non-mirrored-surfaces policy in [[file:opencode.org][opencode.org]].
+
 Layering (keep the four in sync):
 
 1. OpenCode =permissions= (ask) and =policies= (deny) below do the coarse

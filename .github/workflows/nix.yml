@@ -43,8 +43,8 @@ jobs:
       - name: Check shell scripts
         run: |
           set -euo pipefail
-          bash -n .bashrc scripts/*.sh scripts/org-logseq-sync tests/home-manager-updater.sh tests/gpt-todos-sync.sh tests/org-logseq-sync.sh tests/llm-log-expert-consumer.sh tests/skill-sync.sh tests/variety-home-manager.sh .bash_profile .config/bash/git-sync.sh .local/bin/screen-capture tests/screen-capture.sh scripts/agent-zero-tunnel scripts/remote-gui-launch scripts/install-termux-widgets scripts/starintel-tunnel tests/agent-zero-tunnel.sh tests/remote-gui-launch.sh tests/starintel-tunnel.sh
-          shellcheck --severity=warning scripts/*.sh scripts/org-logseq-sync tests/home-manager-updater.sh tests/gpt-todos-sync.sh tests/org-logseq-sync.sh tests/llm-log-expert-consumer.sh tests/skill-sync.sh tests/variety-home-manager.sh .bash_profile .config/bash/git-sync.sh .local/bin/screen-capture tests/screen-capture.sh scripts/agent-zero-tunnel scripts/remote-gui-launch scripts/install-termux-widgets scripts/starintel-tunnel tests/agent-zero-tunnel.sh tests/remote-gui-launch.sh tests/starintel-tunnel.sh
+          bash -n .bashrc scripts/*.sh scripts/org-logseq-sync tests/home-manager-updater.sh tests/gpt-todos-sync.sh tests/org-logseq-sync.sh tests/llm-log-expert-consumer.sh tests/skill-sync.sh tests/variety-home-manager.sh .bash_profile .config/bash/git-sync.sh .local/bin/screen-capture tests/screen-capture.sh scripts/agent-zero-tunnel scripts/remote-gui-launch scripts/install-termux-widgets scripts/starintel-tunnel tests/agent-zero-tunnel.sh tests/remote-gui-launch.sh tests/starintel-tunnel.sh tests/check-kb-syntax.sh tests/opencode-nonmirror.sh
+          shellcheck --severity=warning scripts/*.sh scripts/org-logseq-sync tests/home-manager-updater.sh tests/gpt-todos-sync.sh tests/org-logseq-sync.sh tests/llm-log-expert-consumer.sh tests/skill-sync.sh tests/variety-home-manager.sh .bash_profile .config/bash/git-sync.sh .local/bin/screen-capture tests/screen-capture.sh scripts/agent-zero-tunnel scripts/remote-gui-launch scripts/install-termux-widgets scripts/starintel-tunnel tests/agent-zero-tunnel.sh tests/remote-gui-launch.sh tests/starintel-tunnel.sh tests/check-kb-syntax.sh tests/opencode-nonmirror.sh
       - name: Run StarIntel tunnel tests
         run: bash tests/starintel-tunnel.sh
       - name: Check StarIntel desktop deployment
@@ -75,6 +75,8 @@ jobs:
         run: python3 tests/brave-mcp.py
       - name: Run OpenCode command tests
         run: python3 tests/opencode.py
+      - name: Run OpenCode non-mirror policy regression
+        run: bash tests/opencode-nonmirror.sh
 
   literate-ert:
     # Literate Org tangle checks + Emacs ERT tests. Emacs-only tooling;
@@ -173,6 +175,10 @@ jobs:
           restore-keys: npm-
       - name: Install SWI-Prolog for rlm-ops tests
         run: sudo apt-get update && sudo apt-get install -y swi-prolog-nox
+      - name: Verify Prolog KB syntax and loader errors
+        run: |
+          bash scripts/check-kb-syntax
+          bash tests/check-kb-syntax.sh
       - name: Run pi rlm-ops extension tests
         run: |
           npm install -g --prefer-offline @earendil-works/pi-coding-agent

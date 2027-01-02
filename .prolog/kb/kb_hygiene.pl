@@ -22,6 +22,9 @@ kb_atom_rule(escape_apostrophes,
 kb_load_invariant(consult_index_clean,
     evidence('2026-11-15: errors in llm_log.pl and writers.pl surfaced only when the next consult ran'),
     rule('after any KB edit run: swipl -q -g "consult(index), halt" and require zero ERROR lines')).
+kb_load_invariant(loader_exit_zero_on_error,
+    evidence('Forgejo #345: swipl -q -l .prolog/kb/index.pl -g halt exited 0 while printing consult-time syntax errors'),
+    rule('use bash scripts/check-kb-syntax as the explicit error gate; it inspects loader output for ERROR lines and has a fixture regression in tests/check-kb-syntax.sh')).
 
 %% Known non-blocking loader noise, so agents do not chase it as a defect.
 kb_load_invariant(discontiguous_warnings_acceptable,

@@ -52,5 +52,21 @@ opencode_debris_cleanup(node_modules, 'real directory with npm .package-lock.jso
 opencode_debris_cleanup(known_leftover, 'package-lock.json exists live but is outside the approved removal set; operator decides').
 command_check('nix build .#checks.x86_64-linux.ai-client-theme --no-link').
 
+% Intentionally non-mirrored OpenCode surfaces (secrets and runtime state;
+% durable policy from Forgejo #350, recorded 2026-11-12). Never import these
+% into nix/dotfiles or Home Manager modules.
+opencode_not_mirrored('~/.config/opencode/service.json',
+    'auto-generated background-service password: per-machine secret, never mirror, commit, or inline in a Home Manager module').
+opencode_not_mirrored(oauth_mcp_credentials,
+    'provider OAuth tokens and MCP credentials live outside opencode.json by design and are provisioned interactively; never represent them declaratively').
+opencode_not_mirrored('~/.local/share/opencode/',
+    'runtime sessions, state, and local database in XDG data home; runtime data belongs to the machine, not the dotfiles').
+opencode_not_mirrored(config_root_npm_debris,
+    'package.json, bun.lock, and node_modules in the config root are vestigial V1 npm debris; V2 plugin dependencies are declared through plugins in opencode.json with npm version pins').
+opencode_mirror_rule(never_import_excluded_surfaces).
+opencode_mirror_rule(never_commit_secrets_or_inline_service_json_in_modules).
+opencode_mirror_gate('bash tests/opencode-nonmirror.sh').
+opencode_mirror_gate('nix build .#checks.x86_64-linux.opencode-commands').
+
 % Skills-repo verification entry point: hermetic pytest suite.
 skills_repo_tests('python3 -m pytest tests/ -q').

@@ -50,6 +50,12 @@ tmp/
 /.local/bin/yarnpkg
 /.local/bin/emacs
 /.config/starintel/tunnels.conf
+# OpenCode machine-local secrets and runtime state are never mirrored (Forgejo #350).
+/.config/opencode/service.json
+/.config/opencode/package.json
+/.config/opencode/bun.lock
+/.config/opencode/node_modules/
+/.local/share/opencode/
 /.prolog/*
 /distro/state/
 !/.prolog/kb/
