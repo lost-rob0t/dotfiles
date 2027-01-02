@@ -71,7 +71,42 @@ let
       cp -R .zara "$out/share/zara/dotfiles/.zara"
       cp -R .prolog/kb "$out/share/zara/dotfiles/.prolog/kb"
     '';
+  cliData = pkgs.runCommand "zara-expert-cli-data" { } ''
+    set -eu
+    dest="$out/share/zara/dotfiles"
+    mkdir -p "$dest/.zara" "$dest/.prolog/kb"
+    cp -R ${../../.zara}/. "$dest/.zara/"
+    cp -R ${../../.prolog/kb}/. "$dest/.prolog/kb/"
+    chmod -R u+w "$dest"
+  '';
+  cli = pkgs.writeShellApplication {
+    name = "zara-expert";
+    runtimeInputs = [
+      pkgs.swi-prolog
+      pkgs.bash
+      pkgs.coreutils
+    ];
+    text = ''
+      exec ${pkgs.swi-prolog}/bin/swipl -q -t halt "${cliData}/share/zara/dotfiles/.zara/experts/bin/zara_expert.pl" -- "$@"
+    '';
+  };
+  cliCheck = pkgs.runCommand "zara-expert-cli-check"
+    {
+      nativeBuildInputs = [
+        pkgs.bash
+        pkgs.coreutils
+        pkgs.gnugrep
+        pkgs.swi-prolog
+      ];
+    }
+    ''
+      set -eu
+      export HOME="$TMPDIR/home"
+      mkdir -p "$HOME"
+      export NO_COLOR=1
+      ZARA_EXPERT_BIN="${cli}/bin/zara-expert" bash ${./tests/cli-tests.sh} > "$out"
+    '';
 in
 {
-  inherit emacs library;
+  inherit emacs library cli cliCheck;
 }

@@ -21,6 +21,49 @@ semantics by `lost-rob0t/zara#1249`.
 - Existing tracked Prolog history must not be deleted or rewritten merely to
   reorganize expert packages.
 
+## Shell CLI
+
+`bin/zara-expert` is the single, model-free invocation interface for every
+pack. Home Manager's `base.nix` module installs it on PATH as `zara-expert`
+from the `cli` package in `.zara/experts/default.nix`; the flake exposes
+`packages.x86_64-linux.zara-expert` and checks it with
+`checks.x86_64-linux.zara-expert-cli`. The repo-local
+`.zara/experts/bin/zara-expert` invocation works the same way from a checkout.
+
+Non-interactive shell invocation:
+
+```bash
+zara-expert help
+zara-expert packs               # pack names, one per line
+zara-expert list                # capabilities and README summaries
+zara-expert facts bluetooth-audio
+zara-expert diagnose quasar-ui surface=graph \
+  menu_opens_on_context_click=true item_press_unmounts_menu=true
+zara-expert query git "git_effect(fetch, W, I, R, N, H)"
+zara-expert test                # every pack's PlUnit suite; exit code propagates
+zara-expert test quasar-ui      # one pack
+```
+
+Interactive/terminal REPL (TUI-style prompt with `use`, `observe`, `facts`,
+`probes`, `diagnose`, `reset`, `query`, `test`, `clear`, `help`, `quit`):
+
+```bash
+zara-expert repl quasar-ui
+zara-expert repl                # then: list / use <pack> / ...
+```
+
+The REPL works over plain terminals/SSH and is pipe-testable; `NO_COLOR=1`
+disables ANSI styling. It stays model-free and never calls a provider.
+`define` scaffolds into the current directory's `.zara/experts/<name>/` so
+checkout edits stay in the checkout.
+
+Model-free CLI contract tests:
+
+```bash
+bash .zara/experts/tests/cli-tests.sh
+bash .zara/experts/bin/zara-expert test
+```
+
 ## Current experts
 
 - `emacs/` — reproducible Emacs self-documentation corpus plus bounded queries.

@@ -62,6 +62,9 @@ let
       inputs.skills.lib.skills."merge-on-green" + "/scripts/merge-on-green"
     } "$@"'';
   };
+
+  # Canonical ZARA expert shell CLI (repo-local packs + REPL/query interface).
+  zaraExpert = (import ../../../.zara/experts { inherit pkgs; }).cli;
 in
 {
   options = {
@@ -90,6 +93,6 @@ in
       tea # Forgejo CLI for git.starintel.actor
       forgejo-cli
 
-    ]) ++ [ gitSync dotfilesSync archiveProlog distro distro-worktree merge-on-green ];
+    ]) ++ [ gitSync dotfilesSync archiveProlog distro distro-worktree merge-on-green zaraExpert ];
   };
 }

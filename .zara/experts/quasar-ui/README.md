@@ -43,7 +43,11 @@ All invocation goes through the single interface (see
 .zara/experts/bin/zara-expert test quasar-ui
 
 # symptom -> hypothesis -> probe -> verification
-.zara/experts/bin/zara-expert diagnose surface=graph item_press_unmounts_menu=true
+.zara/experts/bin/zara-expert diagnose quasar-ui surface=graph \
+  menu_opens_on_context_click=true item_press_unmounts_menu=true
+
+# interactive terminal REPL (use 'observe K=V ...', 'diagnose', 'query GOAL')
+.zara/experts/bin/zara-expert repl quasar-ui
 
 # coverage audit: every tracked journey spec must be mapped
 .zara/experts/bin/zara-expert coverage --checkout /path/to/quasar
