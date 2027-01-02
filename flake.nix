@@ -505,6 +505,7 @@
         brave-mcp = braveMcp;
         starintel-admin = starintelAdmin;
         zara-emacs-expert = zaraExperts.emacs;
+        zara-expert = zaraExperts.cli;
         zara-expert-library = zaraExperts.library;
         inherit flash-logos;
         unseen-home = homeConfigurations."unseen@logos".activationPackage;
@@ -560,6 +561,7 @@
         };
         zara-all-plugins = zaraAllPluginsCheck;
         zara-emacs-expert = zaraExperts.emacs;
+        zara-expert-cli = zaraExperts.cliCheck;
         zara-expert-library = zaraExperts.library;
       };
 

@@ -198,6 +198,70 @@ The phone must pin this server's public key and its CLIENT PUBLIC KEY must be
 enrolled in the server registry. The service has no unauthenticated fallback.
 Port access from the phone still depends on the host and LAN firewall policy.
 
+* Zara expert shell CLI
+The repo-local expert library under =.zara/experts/=
+([[file:../../.zara/experts/README.md][experts README]]) exposes one
+model-free shell interface, =zara-expert=, implemented by
+=.zara/experts/bin/zara-expert= and =.zara/experts/bin/zara_expert.pl=.
+It is not a second registry: the canonical =ZARA-EXPERT/1= descriptor
+semantics remain owned upstream; this CLI only invokes the authored packs.
+
+Home Manager's =base= module installs =zara-expert= on PATH from the
+=cli= package defined in =.zara/experts/default.nix=. The flake exposes
+=packages.x86_64-linux.zara-expert= and the
+=checks.x86_64-linux.zara-expert-cli= check runs the same model-free CLI
+contract tests against the packaged command; running
+=bash .zara/experts/tests/cli-tests.sh= in a checkout tests the repo
+script. A checkout can always invoke =.zara/experts/bin/zara-expert=
+directly.
+
+Non-interactive commands:
+
+#+begin_src shell
+zara-expert help
+zara-expert packs                         # names only (script-friendly)
+zara-expert list                          # capabilities + README summary
+zara-expert facts bluetooth-audio         # run PACK/probes.sh
+zara-expert diagnose quasar-ui surface=graph \
+  menu_opens_on_context_click=true item_press_unmounts_menu=true
+zara-expert query git "git_effect(fetch, W, I, R, N, H)"
+zara-expert test                          # default: all packs
+zara-expert test git                      # one pack
+#+end_src
+
+=PACK= in =query= is loaded as a module without importing it into =user=,
+and the goal runs in that module; bindings print one line per solution.
+Diagnose returns 0 when at least one hypothesis fires, 1 when none fires,
+and 2 for usage/missing capabilities. Query returns 0 on success, 1 on
+failure, and 2 on parse/execution errors. Tests propagate the pack exit
+code.
+
+Interactive/TUI-style REPL:
+
+#+begin_src shell
+zara-expert repl quasar-ui
+zara-expert repl                          # then: list / use PACK / ...
+#+end_src
+
+Inside the REPL: =list= or =packs=, =use PACK=, =info=, =observe K=V ...=,
+=facts= or =show=, =probes=, =diagnose=, =reset=, =query GOAL=, =test
+[all]=, =clear=, =help=, and =quit=. It is a line-oriented terminal UI with
+ANSI prompt/banner styling; set =NO_COLOR=1= (or
+=ZARA_EXPERT_NO_COLOR=1=) to disable escapes. It requires no external TUI
+library, stays model-free, and works over plain terminals or piped input.
+=zara-expert define NAME KIND= scaffolds a canonical pack skeleton
+(=kb/expert.pl=, =tests/expert-tests.pl=, =probes.sh=) under the current
+directory's =.zara/experts/NAME/=.
+
+Verification:
+
+#+begin_src shell
+bash .zara/experts/bin/zara-expert test
+bash .zara/experts/tests/cli-tests.sh
+nix build .#checks.x86_64-linux.zara-expert-cli --no-link
+nix eval --raw '.#homeConfigurations."unseen@desktop".activationPackage.drvPath'
+#+end_src
+
 * Operator workflows
 The canonical fact definitions live in
 [[file:../../.config/zarathushtra/config.pl][config.pl]].  They cover

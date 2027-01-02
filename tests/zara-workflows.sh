@@ -97,4 +97,9 @@ grep -Fq 'systemd.user.timers.zara-adb-deploy' "$workflow_module" || fail "workf
 grep -Fq 'TimeoutStartSec' "$workflow_module" || fail "deploy service must raise the oneshot timeout for cold builds"
 grep -Fq 'adbDeploy.enable = true;' "$desktop" || fail "desktop profile does not enable Forgejo-master auto-deploy"
 
+grep -Fq 'zaraExpert = (import ../../../.zara/experts { inherit pkgs; }).cli;' "$repo_root/nix/home-manager/mods/base.nix" || fail "base module does not install the zara-expert CLI"
+grep -Fq 'zara-expert = zaraExperts.cli;' "$repo_root/flake.nix" || fail "flake zara-expert package missing"
+grep -Fq 'zara-expert-cli = zaraExperts.cliCheck;' "$repo_root/flake.nix" || fail "flake zara-expert-cli check missing"
+bash "$repo_root/.zara/experts/tests/cli-tests.sh" || fail "zara-expert CLI contract failed"
+
 printf 'zara-workflows: ok\n'

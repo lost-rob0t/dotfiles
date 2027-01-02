@@ -19,11 +19,22 @@ All reusable expert definition/KB implementation work across the user's reposito
 ## Single invocation interface (mandatory)
 
 All expert invocation goes through `bin/zara-expert` (this directory's
-`bin/`); do not invent per-pack ad-hoc commands:
+`bin/`, installed on PATH as `zara-expert` by the Home Manager base module);
+do not invent per-pack ad-hoc commands:
 
-- `zara-expert test [PACK]` — merge gate; exit code propagates.
-- `zara-expert diagnose K=V...` — symptom facts in, hypothesis/probe/
-  verification out.
+- `zara-expert packs` / `zara-expert list` — discover available packs
+  (names only, or capabilities and README summary).
+- `zara-expert test [PACK|all]` — merge gate (default: all packs); exit
+  code propagates.
+- `zara-expert facts PACK` — run `PACK/probes.sh` and emit its K=V lines.
+- `zara-expert diagnose [PACK] K=V...` — symptom facts in, hypothesis/
+  probe/verification out (default pack: quasar-ui; auto-probes when no
+  facts are given).
+- `zara-expert query PACK GOAL` — run a read/inspect Prolog goal against
+  `PACK`'s expert module and print bindings.
+- `zara-expert repl [PACK]` — interactive terminal REPL (TUI-style
+  prompt); commands include `list`, `use PACK`, `observe K=V`, `facts`,
+  `probes`, `diagnose`, `reset`, `query GOAL`, `test`, `clear`, `quit`.
 - `zara-expert coverage --checkout DIR` — journey-spec drift audit;
   non-empty unmapped list fails.
 - `zara-expert health --ledger DIR --commits C1,C2` — per-commit suite
@@ -32,3 +43,6 @@ All expert invocation goes through `bin/zara-expert` (this directory's
   fits the domain. Agents MUST define a pack (rather than scattering
   knowledge in prose) whenever a domain produces the same class of
   question three or more times.
+
+All modes stay model-free; the REPL and query interfaces never call a
+model. `NO_COLOR=1` or `ZARA_EXPERT_NO_COLOR=1` disables REPL ANSI styling.
