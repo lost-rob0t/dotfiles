@@ -246,6 +246,17 @@ assert lib.all (name: lib.hasInfix "opencode-worker" defaults.${name}.template) 
 ];
 assert lib.hasInfix "/home/unseen/Documents/AI/skills" defaults.skills-new.template;
 assert builtins.hasAttr "opencode/cli.json" fixture.config.xdg.configFile;
+assert !builtins.hasAttr "opencode/service.json" fixture.config.xdg.configFile;
+assert !builtins.hasAttr "opencode/auth.json" fixture.config.xdg.configFile;
+assert
+  !lib.any
+    (
+      name:
+      lib.hasInfix "service.json" name
+      || lib.hasInfix "auth.json" name
+      || lib.hasInfix ".local/share/opencode" name
+    )
+    (builtins.attrNames fixture.config.home.file);
 assert !(fixture.config.programs.opencode.cli ? theme);
 assert !builtins.hasAttr "opencode/tui.json" fixture.config.xdg.configFile;
 assert builtins.hasAttr "opencode/cli.json" cliFixture.config.xdg.configFile;

@@ -222,6 +222,44 @@ agent_issue_evidence(zara_pair_key_mismatch_after_local_nuke_2026_12_18,
      keyring_backend_freedesktop_secrets_via_keepassxc]).
 
 
+%% ---- Forgejo #345: durable Prolog KB loader reports syntax errors ----
+%% Operator issue (2026-11-11): swipl -q -l .prolog/kb/index.pl -g halt
+%% printed writers.pl syntax errors from an unescaped apostrophe and still
+%% exited 0. The quoting was repaired in commit 5d043cc9 (2026-11-15);
+%% this change adds the explicit loader-error gate and fixture regression.
+agent_issue(forgejo_345_kb_loader_consult_errors_2026_11_11, 2026_11_11, prolog_kb,
+    signature(loader_exits_zero_despite_consult_syntax_errors), resolved).
+agent_issue_evidence(forgejo_345_kb_loader_consult_errors_2026_11_11,
+    [writers_pl_unescaped_apostrophe_repaired_in_5d043cc9,
+     swipl_q_l_index_printed_syntax_error_and_exited_zero,
+     check_kb_syntax_loader_gate_and_fixture_regression_green]).
+agent_issue_root_cause(forgejo_345_kb_loader_consult_errors_2026_11_11,
+    unescaped_apostrophe_in_writers_pl_and_no_loader_error_gate).
+agent_issue_resolution(forgejo_345_kb_loader_consult_errors_2026_11_11,
+    inspect_loader_output_for_errors_and_add_fixture_regression).
+agent_issue_outcome(forgejo_345_kb_loader_consult_errors_2026_11_11,
+    fixed_tests,
+    'writers.pl already clean; scripts/check-kb-syntax now fails on consult ERROR output; tests/check-kb-syntax.sh proves clean and broken fixtures').
+
+%% ---- Forgejo #350: OpenCode surfaces intentionally not mirrored ----
+%% Operator durable policy record (2026-11-12): service.json secret, OAuth/MCP
+%% credentials, ~/.local/share/opencode runtime state, and config-root npm
+%% debris must never be mirrored into declarative dotfiles.
+agent_issue(forgejo_350_opencode_non_mirrored_surfaces_2026_11_12, 2026_11_12, opencode,
+    signature(opencode_secret_and_runtime_surfaces_must_not_be_mirrored), resolved).
+agent_issue_evidence(forgejo_350_opencode_non_mirrored_surfaces_2026_11_12,
+    [service_json_is_per_machine_auto_generated_secret,
+     oauth_and_mcp_credentials_provisioned_interactively_outside_opencode_json,
+     local_share_opencode_is_runtime_state_and_local_database,
+     config_root_package_json_bun_lock_node_modules_are_vestigial_v1_debris]).
+agent_issue_root_cause(forgejo_350_opencode_non_mirrored_surfaces_2026_11_12,
+    machine_local_secret_and_runtime_state_are_not_declarative_configuration).
+agent_issue_resolution(forgejo_350_opencode_non_mirrored_surfaces_2026_11_12,
+    document_excluded_surfaces_and_enforce_ignore_and_module_regressions).
+agent_issue_outcome(forgejo_350_opencode_non_mirrored_surfaces_2026_11_12,
+    fixed_tests,
+    'policy recorded in opencode.org, opencode-security.org, docs/wiki/opencode-commands.org, and opencode_commands.pl; tests/opencode-nonmirror.sh checks ignored/untracked paths and module absence').
+
 %% ---- 2027-01-01: SMB share 99% full; .recycle held 963GiB retired snapshots ----
 %% Operator asked what filled the share, then requested clearing .recycle
 %% and a monthly cleanup timer. Root cause: retired hourly starintel
