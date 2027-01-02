@@ -16,6 +16,21 @@ The Doom configuration is literate.
 
 The top of =config.org= declares =config.el= as its default tangle target, while individual blocks may override the target.  Read block-level =:tangle= arguments before assuming one Org file produces only one output.
 
+* Writeroom and spell checking
+Writeroom line-number behavior and built-in ispell/aspell configuration live in
+[[file:../../.doom.d/config.org][.doom.d/config.org]]. Entering =writeroom-mode= turns off line numbers
+and exiting restores them only when writeroom disabled them and the user has not
+manually toggled them back on; buffers that started with line numbers off stay
+off.
+
+Spell checking uses =aspell= with =en_US= through Emacs' built-in ispell
+integration (Evil =z== maps to =ispell-word=). Doom's =:checkers spell= module
+stays disabled for startup speed. [[file:../../nix/home-manager/mods/emacs.nix][emacs.nix]]
+installs =aspellWithDicts= with the =en= dictionary into the user environment
+and Emacs package environment, and =.aspell.conf= carries no =data-dir=
+override so the wrapped aspell dictionary directory is not shadowed. The NixOS
+desktop module provides the same system-wide wrapped aspell.
+
 * Android and profile architecture
 Desktop Doom, Termux Doom, and native Android are separate profiles rather than
 one configuration pretending every platform has the same constraints.
@@ -121,6 +136,15 @@ A lightweight structural check can run without booting the full Doom environment
 #+end_src
 
 This catches unbalanced delimiters but is not a substitute for loading the configuration under Doom.
+
+Doom config behavior regression tests cover writeroom line numbers, the
+aspell/ispell settings, and the Home Manager dictionary provisioning:
+
+#+begin_src shell
+  emacs -Q --batch \
+    -l .doom.d/tests/doom-emacs-config-test.el \
+    -f ert-run-tests-batch-and-exit
+#+end_src
 
 For package/module changes:
 

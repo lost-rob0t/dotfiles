@@ -37,6 +37,30 @@
 
 (setq display-line-numbers-type t)
 
+(defvar-local ivan/writeroom-disabled-line-numbers nil
+  "Non-nil when `writeroom-mode' disabled line numbers in this buffer.")
+
+(defun ivan/writeroom-disable-line-numbers ()
+  "Turn off line numbers while `writeroom-mode' is active."
+  (setq ivan/writeroom-disabled-line-numbers nil)
+  (when (bound-and-true-p display-line-numbers-mode)
+    (setq ivan/writeroom-disabled-line-numbers t)
+    (display-line-numbers-mode -1)))
+
+(defun ivan/writeroom-restore-line-numbers ()
+  "Restore line numbers that `writeroom-mode' disabled.
+Leave them off if they were off before writeroom, and leave a manual
+re-enable during writeroom untouched."
+  (when (and ivan/writeroom-disabled-line-numbers
+             (not (bound-and-true-p display-line-numbers-mode)))
+    (display-line-numbers-mode 1))
+  (setq ivan/writeroom-disabled-line-numbers nil))
+
+(after! writeroom-mode
+  (setq writeroom-added-width-left 0)
+  (add-hook 'writeroom-mode-enable-hook #'ivan/writeroom-disable-line-numbers)
+  (add-hook 'writeroom-mode-disable-hook #'ivan/writeroom-restore-line-numbers))
+
 (setq frame-resize-pixelwise t)
 
 ;(setq
@@ -975,11 +999,10 @@ strings."
 (use-package! flashcards
   :commands (org-gptel-generate-flashcards))
 
-;; (after! ispell
-;;   (setq! ispell-program-name "/run/current-system/sw/bin/aspell"
-;;          ispell-extra-args '("--sug-mode=ultra")))
-
-;; Disabled with Doom's spell module for faster startup.
+(after! ispell
+  (setq ispell-program-name "aspell"
+        ispell-dictionary "en_US"
+        ispell-extra-args '("--sug-mode=ultra")))
 
 ;; (use-package! consult-omni
 ;;  :after consult

@@ -278,3 +278,51 @@ agent_issue_resolution(share_recycle_full_2027_01_01,
 agent_issue_outcome(share_recycle_full_2027_01_01,
     fixed_live,
     'manual clear freed share; monthly timer enabled in Home Manager and pending switch').
+
+%% ---- ISSUE-0008: writeroom-mode left line numbers enabled ----
+%% Operator report: entering writeroom-mode kept line numbers until SPC t l.
+%% config.org now installs writeroom enable/disable hooks that disable line
+%% numbers on entry and restore them on exit only when writeroom disabled them
+%% and the user did not manually re-enable them; buffers starting with line
+%% numbers off stay off. writeroom-added-width-left stays 0.
+agent_issue(doom_writeroom_line_numbers_2027_01_01, 2027_01_01, doom_writeroom,
+    signature(line_numbers_remain_enabled_in_writeroom_mode), resolved).
+agent_issue_evidence(doom_writeroom_line_numbers_2027_01_01,
+    [operator_report_needed_spc_t_l_in_writeroom,
+     doom_enables_display_line_numbers_via_prog_text_conf_hooks,
+     writeroom_mode_3_12_provides_enable_disable_hooks]).
+agent_issue_root_cause(doom_writeroom_line_numbers_2027_01_01,
+    no_writeroom_chrome_hook_for_display_line_numbers_mode).
+agent_issue_resolution(doom_writeroom_line_numbers_2027_01_01,
+    writeroom_enable_disable_hooks_toggle_line_numbers_statefully).
+agent_issue_outcome(doom_writeroom_line_numbers_2027_01_01,
+    verified_in_tests,
+    'ERT tests cover enabled/disabled/manual-reenable transitions; config.org tangles cleanly').
+
+%% ---- ISSUE-0009: Emacs ispell z= failed with no en_US word lists ----
+%% Operator error: "No word lists can be found for the language en_US" plus
+%% aspell Nroff warning. Root causes: .aspell.conf hardcoded
+%% data-dir /home/unseen/.nix-profile/lib/aspell (which hid the Nix profile
+%% dictionary lookup), Home Manager only installed raw aspell + aspellDicts
+%% instead of the aspellWithDicts wrapper, and nixpkgs removed the
+%% en-computers/en-science dictionaries (existing desktop.nix still referenced
+%% them). Fixed config explicitly sets aspell + en_US; HM and NixOS desktop use
+%% aspellWithDicts with en; .aspell.conf no longer overrides data-dir.
+agent_issue(doom_emacs_aspell_en_us_2027_01_01, 2027_01_01, doom_spellcheck,
+    signature(ispell_init_process_no_word_lists_for_en_US), resolved).
+agent_issue_evidence(doom_emacs_aspell_en_us_2027_01_01,
+    [operator_error_no_word_lists_for_en_US,
+     stale_dot_aspell_conf_data_dir_path_missing,
+     home_manager_installed_unwrapped_aspell_and_aspell_dict_en,
+     nixpkgs_removed_en_computers_and_en_science_dicts,
+     built_home_manager_aspell_env_lists_en_US_and_ispell_init_succeeds]).
+agent_issue_root_cause(doom_emacs_aspell_en_us_2027_01_01,
+    [dot_aspell_conf_hardcoded_data_dir_masked_profile_dictionaries,
+     raw_aspell_in_emacs_env_did_not_use_wrapped_dictionary_dir]).
+agent_issue_resolution(doom_emacs_aspell_en_us_2027_01_01,
+    [remove_aspell_data_dir_override,
+     install_aspellWithDicts_en_in_home_manager_and_desktop,
+     configure_ispell_program_aspell_and_en_US_dictionary]).
+agent_issue_outcome(doom_emacs_aspell_en_us_2027_01_01,
+    verified_in_tests,
+    'built home-manager aspell wrapper lists en_US; built emacs ispell-init-process succeeds with .aspell.conf; ERT covers config, conf override and aspell init').

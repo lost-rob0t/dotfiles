@@ -53,11 +53,7 @@
       programs.baseUtils.enable = true;
 
       environment.systemPackages = with pkgs; [
-        (aspellWithDicts (ds: with ds; [
-          en
-          en-computers
-          en-science
-        ]))
+        (aspellWithDicts (ds: with ds; [ en ]))
       ] ++ (optionals config.desktop.qtile.enable config.desktop.qtile.extraPackages);
     })
 

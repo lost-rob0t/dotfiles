@@ -268,6 +268,38 @@ Map this theme toggle to SPC t T
 #+begin_src emacs-lisp
 (setq display-line-numbers-type t)
 #+end_src
+** Writeroom line numbers
+Writeroom-mode is declared in [[file:./packages.org][packages.org]]. Line numbers distract
+from the centered writing area, so entering =writeroom-mode= turns them off
+and exiting restores them only when writeroom disabled them and the user has
+not manually turned them back on. Buffers that started with line numbers off
+stay off. =writeroom-added-width-left= stays zero so the centered text does not
+reserve an empty line-number gutter.
+#+begin_src emacs-lisp
+(defvar-local ivan/writeroom-disabled-line-numbers nil
+  "Non-nil when `writeroom-mode' disabled line numbers in this buffer.")
+
+(defun ivan/writeroom-disable-line-numbers ()
+  "Turn off line numbers while `writeroom-mode' is active."
+  (setq ivan/writeroom-disabled-line-numbers nil)
+  (when (bound-and-true-p display-line-numbers-mode)
+    (setq ivan/writeroom-disabled-line-numbers t)
+    (display-line-numbers-mode -1)))
+
+(defun ivan/writeroom-restore-line-numbers ()
+  "Restore line numbers that `writeroom-mode' disabled.
+Leave them off if they were off before writeroom, and leave a manual
+re-enable during writeroom untouched."
+  (when (and ivan/writeroom-disabled-line-numbers
+             (not (bound-and-true-p display-line-numbers-mode)))
+    (display-line-numbers-mode 1))
+  (setq ivan/writeroom-disabled-line-numbers nil))
+
+(after! writeroom-mode
+  (setq writeroom-added-width-left 0)
+  (add-hook 'writeroom-mode-enable-hook #'ivan/writeroom-disable-line-numbers)
+  (add-hook 'writeroom-mode-disable-hook #'ivan/writeroom-restore-line-numbers))
+#+end_src
 ** Frame resize
 This might help for wm like qtile
 #+begin_src emacs-lisp
@@ -1491,18 +1523,18 @@ Gptel keys, could add more commands though.[fn:6]
 
 #+end_src
 ** Spell Checking
-*** Ispell
+Use =aspell= with the =en_US= dictionary from Nix. Home Manager installs
+=aspellWithDicts= with the =en= dictionary so both the shell and Emacs see a
+wrapped aspell with a valid dictionary directory.
+Doom's =:checkers spell= module stays disabled for startup speed; Evil =z==,
+=ispell-word= and =ispell-buffer= share this built-in ispell setup.
+=.aspell.conf= must not override =data-dir= or it hides the Nix profile
+dictionary directory.
 #+begin_src emacs-lisp
-;; (after! ispell
-;;   (setq! ispell-program-name "/run/current-system/sw/bin/aspell"
-;;          ispell-extra-args '("--sug-mode=ultra")))
-
-#+end_src
-*** spell-fu
-Fast spell checker
-
-#+begin_src emacs-lisp
-;; Disabled with Doom's spell module for faster startup.
+(after! ispell
+  (setq ispell-program-name "aspell"
+        ispell-dictionary "en_US"
+        ispell-extra-args '("--sug-mode=ultra")))
 #+end_src
 ** Consult Omni
 Powerful omni search in emacs
