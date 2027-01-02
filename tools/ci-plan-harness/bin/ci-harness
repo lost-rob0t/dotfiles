@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Wrapper for the CI plan harness CLI / MCP server.
+set -euo pipefail
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LMDB_DIR="${LMDB_LIB_DIR:-$(ls -d /nix/store/*-lmdb-*/lib 2>/dev/null | sort -V | tail -n 1 || true)}"
+if [[ -n "$LMDB_DIR" && -e "$LMDB_DIR/liblmdb.so" ]]; then
+  export LD_LIBRARY_PATH="$LMDB_DIR${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+exec sbcl --script "$DIR/ci-harness.lisp" "$@"

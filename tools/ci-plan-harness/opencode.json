@@ -1,0 +1,13 @@
+{
+  "mcp": {
+    "servers": {
+      "ci-plan-harness": {
+        "type": "local",
+        "command": [
+          "/home/unseen/.dotfiles/tools/ci-plan-harness/bin/ci-harness",
+          "serve"
+        ]
+      }
+    }
+  }
+}

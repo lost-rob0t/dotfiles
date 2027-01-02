@@ -47,6 +47,7 @@
 :- consult("qtile_rules").
 :- consult("distro_release").
 :- consult("profile_wipe_incident").
+:- consult("ci_plan_harness").
 
 :- consult('qtile_monitors.pl').
 :- consult('termux_swipl_quirks.pl').
