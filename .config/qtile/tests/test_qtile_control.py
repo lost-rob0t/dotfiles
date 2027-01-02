@@ -135,6 +135,9 @@ class QtileControlTests(unittest.TestCase):
         self.assertGreater(SOURCE_TEXT.index("_weather_widget(config_globals)", right), right)
         self.assertGreater(SOURCE_TEXT.index("widget.Mpris2", right), right)
         self.assertEqual(SOURCE_TEXT.count("widget.Mpris2"), 1)
+        start = SOURCE_TEXT.index("widget.Mpris2(")
+        end = SOURCE_TEXT.index("),", start)
+        self.assertIn("markup=False", SOURCE_TEXT[start:end])
 
     def test_center_has_one_combined_network_graph(self):
         self.assertIn("from qtile_net_io import NetIOGraph", SOURCE_TEXT)

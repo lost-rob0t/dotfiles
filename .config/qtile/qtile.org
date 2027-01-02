@@ -72,6 +72,21 @@ and output paths. See [[file:../../docs/wiki/screen-capture.org][the screen-capt
 
 Monitor focus and window movement use physical X coordinates, so Left and Right
 select the adjacent display instead of following XRandR's output enumeration.
+=Mod+Shift+Left/Right= moves a window between monitors; in-layout shuffling
+stays on =Mod+Shift+h/j/k/l=.  Focus bindings use layout-neutral
+=previous()= / =next()= so the max workspace does not emit unsupported
+directional-command errors, and =Mod+q= is a no-op on an empty workspace.
+Every global key combination appears exactly once in the active keymap.
+
+Floating behavior is owned only by =floating_layout.float_rules= (Qtile default
+rules, transient dialogs, pinentry/confirmation dialogs, notifications, and the
+explicit title matches).  There is no =client_new= floating hook or separate
+window-type list.  MPRIS metadata is rendered as plain text (=markup=False=)
+because player-provided title/artist strings are untrusted text.
+
+=Mod+x= toggles the floating Org-capture frame.  =scripts/org-capture.sh= opens
+a frame named =org-capture= with a balanced Emacs =-F= frame-parameter sexp and
+evaluates =(org-capture)=, matching the DropDown's =org-capture= title rule.
 
 * Automatic group mode
 The first button on each top bar always displays =AUTO= in black text.
@@ -92,7 +107,10 @@ When enabled:
 
 When disabled, Qtile stops enforcing routes and layout thresholds. Existing windows and layouts are left in their current state so they can be rearranged manually.
 
-Application routes are configured in =auto_group_routes= in =config.py= and therefore must be changed through =qtile-ai.org=.
+Application routes and window classifiers are configured in
+=qtile-ai-windows.org= and =qtile-ai.org= (tangled to =qtile_ai_windows.py= and
+=config.py=).  ChatGPT Desktop (WM_CLASS =ChatGPT=) is an AI application and
+routes to AI workspace 3 when Auto mode is enabled.
 
 * Usage telemetry
 Qtile appends structured JSONL events to:

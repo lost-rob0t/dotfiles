@@ -200,12 +200,20 @@ for i in range(len(group_names)):
         )
     )
 
+# === GUARDED WINDOW COMMANDS ===
+@lazy.function
+def kill_focused_window(qtile):
+    """Kill the focused window only when one exists."""
+    if qtile.current_window is not None:
+        qtile.current_window.kill()
+
+
 # === CORE KEYBINDINGS ===
 keys = [
     # --- WINDOW MANAGEMENT ---
-    Key([mod], "q", lazy.window.kill(),
+    Key([mod], "q", kill_focused_window(),
         desc="Kill focused window"),
-    Key([mod, "shift"], "q", lazy.window.kill(),
+    Key([mod, "shift"], "q", kill_focused_window(),
         desc="Kill focused window (alternate)"),
 
     Key([mod], "w", lazy.spawn("brave"), desc="Launch Brave"),
@@ -230,20 +238,26 @@ keys = [
         desc="Restart Qtile (reload config)"),
 
     # --- NAVIGATION: VIM KEYS ---
-    Key([mod], "h", lazy.layout.left(),
-        desc="Move focus to left window"),
-    Key([mod], "l", lazy.layout.right(),
-        desc="Move focus to right window"),
-    Key([mod], "j", lazy.layout.down(),
-        desc="Move focus to window below"),
-    Key([mod], "k", lazy.layout.up(),
-        desc="Move focus to window above"),
+    # previous()/next() are layout-neutral and exist on every configured
+    # layout (including max and floating), unlike directional left/right/up/down.
+    Key([mod], "h", lazy.layout.previous(),
+        desc="Focus previous window"),
+    Key([mod], "l", lazy.layout.next(),
+        desc="Focus next window"),
+    Key([mod], "j", lazy.layout.next(),
+        desc="Focus next window"),
+    Key([mod], "k", lazy.layout.previous(),
+        desc="Focus previous window"),
 
     # --- NAVIGATION: ARROW KEYS ---
-    Key([mod], "Left", lazy.layout.left()),
-    Key([mod], "Right", lazy.layout.right()),
-    Key([mod], "Down", lazy.layout.down()),
-    Key([mod], "Up", lazy.layout.up()),
+    Key([mod], "Left", lazy.layout.previous(),
+        desc="Focus previous window"),
+    Key([mod], "Right", lazy.layout.next(),
+        desc="Focus next window"),
+    Key([mod], "Down", lazy.layout.next(),
+        desc="Focus next window"),
+    Key([mod], "Up", lazy.layout.previous(),
+        desc="Focus previous window"),
 
     # --- WINDOW MOVEMENT: VIM KEYS ---
     Key([mod, "shift"], "h", lazy.layout.shuffle_left(),
@@ -256,8 +270,8 @@ keys = [
         desc="Move window up"),
 
     # --- WINDOW MOVEMENT: ARROW KEYS ---
-    Key([mod, "shift"], "Left", lazy.layout.swap_left()),
-    Key([mod, "shift"], "Right", lazy.layout.swap_right()),
+    # Shift+Left/Right belongs to monitor movement in Multi-Monitor Support;
+    # layout shuffling remains on Shift+h/j/k/l so each key spec is unique.
     Key([mod, "shift"], "Down", lazy.layout.shuffle_down()),
     Key([mod, "shift"], "Up", lazy.layout.shuffle_up()),
 
@@ -384,7 +398,7 @@ keys.append(
         desc="Application menu")
 )
 
-# Dynamically generate keybindings for all workspaces
+# Dynamically generate group-specific keybindings for all workspaces
 for i in groups:
     if isinstance(i, Group):  # Skip ScratchPad groups
         keys.extend([
@@ -397,17 +411,22 @@ for i in groups:
                 lazy.window.togroup(i.name),
                 lazy.group[i.name].toscreen(),
                 desc=f"Move window to workspace {i.name}"),
-
-            # Cycle through workspaces with Tab
-            Key([mod], "Tab", lazy.screen.next_group(),
-                desc="Next workspace"),
-            Key([mod, "shift"], "Tab", lazy.screen.prev_group(),
-                desc="Previous workspace"),
-
-            # Alt+Tab for workspace cycling (familiar for Windows users)
-            Key(["mod1"], "Tab", lazy.screen.next_group()),
-            Key(["mod1", "shift"], "Tab", lazy.screen.prev_group()),
         ])
+
+# Cycle through workspaces with Tab; install these global bindings once,
+# outside the per-group loop, so Qtile does not warn about duplicate keys.
+keys.extend([
+    Key([mod], "Tab", lazy.screen.next_group(),
+        desc="Next workspace"),
+    Key([mod, "shift"], "Tab", lazy.screen.prev_group(),
+        desc="Previous workspace"),
+
+    # Alt+Tab for workspace cycling (familiar for Windows users)
+    Key([mod1], "Tab", lazy.screen.next_group(),
+        desc="Next workspace (Alt)"),
+    Key([mod1, "shift"], "Tab", lazy.screen.prev_group(),
+        desc="Previous workspace (Alt)"),
+])
 
 # === SCRATCHPAD DEFINITIONS ===
 PAVUCONTROL_WM_CLASS = "pavucontrol"
@@ -699,14 +718,6 @@ def is_pavucontrol(window):
     return PAVUCONTROL_WM_CLASS in (window.window.get_wm_class() or [])
 
 
-@hook.subscribe.client_new
-def set_floating(window):
-    """Auto-float transient windows and specific window types."""
-    if (window.window.get_wm_transient_for() or
-        window.window.get_wm_type() in ['dialog', 'utility', 'toolbar', 'splash']):
-        window.floating = True
-
-
 @hook.subscribe.client_managed
 def configure_pavucontrol(window):
     """Keep the Pavucontrol scratchpad above other windows."""
@@ -717,8 +728,11 @@ def configure_pavucontrol(window):
 
 floating_layout = layout.Floating(
     float_rules=[
-        # Default Qtile floating rules
+        # Default Qtile floating rules (dialogs, notifications, toolbars, ...)
         *layout.Floating.default_float_rules,
+
+        # Transient child dialogs follow their parent window
+        Match(func=lambda c: bool(c.is_transient_for())),
 
         # Git GUI dialogs
         Match(wm_class='confirmreset'),
@@ -786,6 +800,8 @@ def window_to_previous_screen(qtile, switch_group=False, switch_screen=False):
         switch_group: Move workspace to that screen
         switch_screen: Move focus to that screen
     """
+    if qtile.current_window is None:
+        return
     i = qtile.screens.index(qtile.current_screen)
     if i != 0:
         group = qtile.screens[i - 1].group.name
@@ -801,6 +817,8 @@ def window_to_next_screen(qtile, switch_group=False, switch_screen=False):
         switch_group: Move workspace to that screen
         switch_screen: Move focus to that screen
     """
+    if qtile.current_window is None:
+        return
     i = qtile.screens.index(qtile.current_screen)
     if i + 1 != len(qtile.screens):
         group = qtile.screens[i + 1].group.name
@@ -933,6 +951,8 @@ def init_widgets_list():
         ),
 
         # --- MEDIA PLAYER INFO ---
+        # MPRIS title/artist strings are untrusted external text; keep Pango
+        # markup disabled so bare &, <, or > never trigger parse_markup errors.
         widget.Mpris2(
             background=colors[1],
             foreground=colors[6],
@@ -942,7 +962,8 @@ def init_widgets_list():
             padding=10,
             size=60,
             linewidth=60,
-            max_chars=60
+            max_chars=60,
+            markup=False,
         ),
 
         # --- WEATHER ---
