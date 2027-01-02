@@ -7,6 +7,7 @@
 }:
 let
   starintelAdmin = pkgs.callPackage ../../packages/starintel-admin { };
+  aspellWithDicts = pkgs.aspellWithDicts (ds: with ds; [ en ]);
   doomEmacsWrapper = pkgs.writeShellScript "emacs-doom-default" ''
     set -euo pipefail
 
@@ -83,7 +84,12 @@ in
     # The literate Doom operator UI invokes this portable control-plane client.
     # Install it in the Home Manager profile so both Emacs and the shell resolve
     # the same pinned executable through PATH.
-    home.packages = [ starintelAdmin ];
+    # aspellWithDicts provides a wrapped aspell (ASPELL_CONF with dict-dir) and
+    # the en_US dictionary directory for both shell tools and Emacs ispell.
+    home.packages = [
+      starintelAdmin
+      aspellWithDicts
+    ];
 
     home.sessionVariables = {
       # TEMPORARY until feature/editorial-tracker merges into the primary
@@ -142,8 +148,7 @@ in
         epkgs.w3m
         epkgs.pandoc
         epkgs.xclip
-        pkgs.aspell
-        pkgs.aspellDicts.en
+        aspellWithDicts
         pkgs.libnotify # for alert.el
         pkgs.xdotool # for emacs everywhere
         pkgs.ffmpegthumbnailer # Video thumbnails

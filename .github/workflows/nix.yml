@@ -85,8 +85,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install Emacs
-        run: sudo apt-get update && sudo apt-get install -y emacs-nox
+      - name: Install Emacs and aspell
+        run: sudo apt-get update && sudo apt-get install -y emacs-nox aspell aspell-en
       - name: Verify bash.org and .bashrc are tangled in sync
         run: |
           set -euo pipefail
@@ -129,6 +129,11 @@ jobs:
           emacs -Q --batch
           -L .doom.d/autoload
           -l .doom.d/tests/starintel-admin-test.el
+          -f ert-run-tests-batch-and-exit
+      - name: Run Doom Emacs config ERT tests
+        run: >-
+          emacs -Q --batch
+          -l .doom.d/tests/doom-emacs-config-test.el
           -f ert-run-tests-batch-and-exit
 
   qtile:
