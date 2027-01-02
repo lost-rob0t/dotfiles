@@ -22,6 +22,10 @@ class AiWindowPatternTests(unittest.TestCase):
     def test_chatgpt_desktop_class_is_ai(self):
         self.assertTrue(is_ai_window(("chatgpt (/home/unseen/.config/Codex)", "Chatgpt"), "ChatGPT"))
         self.assertTrue(is_ai_window(("Codex",), "Codex"))
+        # Actual X11 WM_CLASS from the Home Manager ChatGPT Desktop package.
+        self.assertTrue(is_ai_window(("ChatGPT", "ChatGPT"), "ChatGPT"))
+        self.assertTrue(is_ai_window(("chatgpt-desktop",), "ChatGPT"))
+        self.assertTrue(is_ai_window(("openai-codex-electron",), "Codex"))
 
     def test_opencode_dedicated_class_is_ai(self):
         self.assertTrue(is_ai_window(("OpenCode", "opencode"), "OpenCode"))

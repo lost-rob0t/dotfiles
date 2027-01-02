@@ -11,6 +11,11 @@ focus policy and declarative workflow runtime before the topology-aware
 desktop control module is installed, so config-load policy and workflow
 activation can extend the runtime without modifying the control layer itself.
 
+ChatGPT Desktop (WM_CLASS =ChatGPT=, Electron package class
+=openai-codex-electron=) is an AI application and therefore routes to AI
+workspace 3 through =is_ai_window=.  The legacy aliases =chatgpt-desktop= and
+=chatgpt= remain covered for package/build variations.
+
 #+begin_src python
 """Window metadata patterns for the Qtile AI workspace."""
 
@@ -27,7 +32,9 @@ AI_APPLICATION_CLASSES = frozenset({
     "claude",
     "claude code",
     "chatgpt",
+    "chatgpt-desktop",
     "codex",
+    "openai-codex-electron",
     "copilot",
     "deepseek",
     "gemini",

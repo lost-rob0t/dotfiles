@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 # launch emacs
-emacsclient -a false -c -F "'(name . \"org-capture\"))" --eval "(org-capture)"
+exec emacsclient -a false -n -c -F "'(name . \"org-capture\")" --eval "(org-capture)"
