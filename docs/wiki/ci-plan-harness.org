@@ -1,0 +1,51 @@
+#+TITLE: CI Plan Harness
+#+STARTUP: overview
+
+* Purpose
+=ci-plan-harness= maps a list of changed files to ranked CI plans and runs only
+trusted plan commands.  It is a self-contained tool under
+=[[file:../../tools/ci-plan-harness/README.md][tools/ci-plan-harness]]=; the
+README is the canonical interface and schema reference.  This page records the
+repository-level architecture and ownership.
+
+* Architecture
+- *Tek9 (LMDB) KB*: plan/objective/policy/capability documents with durable
+  template and multi-valued slot indexes; supports large KBs and bounded pages.
+- *LISA rules*: forward-chaining Rete rules match changed-file globs and derive
+  vetoes for disabled plans, missing capabilities, and policy max/min violations.
+- *Multi-objective engine*: weighted normalized scoring over =hits=, =cost=,
+  =risk=, =coverage= plus Pareto frontier selection.
+- *prolog-rlm custom harness*: =prolog/ci_harness.pl= loads the project KB
+  snapshot from =.prolog/kb/harness.pl= and validates typed plans through
+  =rlm_plan:plan_parse/2= and =rlm_plan:plan_validate/4=.
+- *Strictly neuro-symbolic typed plan*: agent/model proposals must be valid
+  prolog-rlm typed plans whose =ci_run_plan= steps name eligible plan IDs for
+  the changed files.  Commands are resolved only from the trusted Tek9 KB.
+- *MCP facade*: =bin/ci-harness serve= exposes =ci_select_plans=,
+  =ci_validate_plan=, =ci_run_plan=, =ci_project_kb=, and =ci_kb_stats= over
+  stdio JSON-RPC.  =opencode.json= is the registration example.
+
+* Dotfiles plan catalog
+=fixtures/dotfiles-ci-plans.lisp= encodes the dotfiles workflow path filters
+(android-emacs, nix, llm-log-qtile, kb-roam, prolog-rlm-tool, termux-client,
+termux-couchdb, zara-workflows, docs-literate) with local commands and
+multi-objective metadata.  Seed and query from the tool directory:
+
+#+begin_src sh
+bin/ci-harness seed-dotfiles --kb /tmp/opencode/ci-dotfiles-kb/
+bin/ci-harness select --kb /tmp/opencode/ci-dotfiles-kb/ --goal dotfiles \
+  --changed nix/home-manager/mods/llm.nix \
+  --changed tests/starintel-llm-harness.py --changed flake.nix
+#+end_src
+
+* Local gate
+Run =bash tools/ci-plan-harness/scripts/gate.sh= from the repository checkout.
+The gate runs the Lisp integration suite (LISA/Tek9/multi-objective/Pareto/
+100k KB/prolog typed plans/execution gate), cross-process Tek9 persistence,
+the independent prolog-rlm harness gate, and the MCP stdio smoke test.  A
+non-zero step withholds the verdict.  Machine evidence and the realized design
+decision live under =tools/ci-plan-harness/.project-docs/=.
+
+* Related
+- [[file:index.org::*Repository map][Dotfiles wiki index]]
+- [[file:distro-release-engineering.org][Distro release engineering]]

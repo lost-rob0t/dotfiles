@@ -1,0 +1,20 @@
+{
+  "adversarial_review": {
+    "findings": ["unknown tool and ineligible plan rejected without execution" ]
+  },
+  "context":"Machine design loop at stage realized; spec facts validated, audited by prolog-rlm experts (symbolic-design panel)",
+  "decision": {"choice":"loop-advanced","rationale":"accepted by stage gate"},
+  "decision_gate": {"authority":"symbolic-design:gate","verdict":"pass"},
+  "id":"ADR-ci-plan-harness",
+  "provenance": {
+    "author":"agent:symbolic-design-loop",
+    "created":"2027-01-01T19:57:10",
+    "source":"symbolic-design"
+  },
+  "realize": {
+    "tests": ["changed-file-plan-selection", "unbounded-execution" ],
+    "verified":true
+  },
+  "status":"realized",
+  "title":"Design loop ci-plan-harness"
+}
