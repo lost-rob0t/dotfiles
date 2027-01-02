@@ -498,11 +498,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795844496,
-        "narHash": "sha256-S+irsJjmH/qQH1X9Q44FV9Z90GkcKIzWZbxCJc7gH98=",
+        "lastModified": 1798851598,
+        "narHash": "sha256-1zH5sQTV4KJgKpEAaBSgTvy9Az2Qi4lT2BTwrM1YFv8=",
         "ref": "refs/heads/main",
-        "rev": "fc65b12a9725752674f26ec54de16dbe69c7ea58",
-        "revCount": 2,
+        "rev": "14de1aa8fe2e3be9abd3906db9e3c3f2e48513a3",
+        "revCount": 3,
         "type": "git",
         "url": "https://git.starintel.actor/nsaspy/websearch-mcp"
       },
