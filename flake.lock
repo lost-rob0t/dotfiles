@@ -9,11 +9,11 @@
         "prolog-rlm": "prolog-rlm"
       },
       "locked": {
-        "lastModified": 1794544653,
-        "narHash": "sha256-60pEv5Cnu1Ixn80wEbr3Zc6Dqbuf907z2obSFYhYMO0=",
+        "lastModified": 1798827732,
+        "narHash": "sha256-m152c4XZj+PMGcEOJzvU5feOrB8gwSy2Qou6HoT/UVY=",
         "ref": "refs/heads/main",
-        "rev": "be36dc2ac1cc32c923f994bfd3ae86e6e1e3849c",
-        "revCount": 69,
+        "rev": "ecaa893f83edd22b5b2b5177dbc2a283d0689fcd",
+        "revCount": 74,
         "type": "git",
         "url": "https://git.starintel.actor/nsaspy/agentProlog"
       },
@@ -202,11 +202,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798734104,
-        "narHash": "sha256-EBfOTNraBMMW7TN1BMB571D4r5aC3E7eRLOfl+CaSck=",
+        "lastModified": 1798844895,
+        "narHash": "sha256-AX4vn5rMy4MipHmAkZz9Y3eNPwiY9rtiqIqWpJbHh/w=",
         "owner": "nix-community",
         "repo": "home-manager",
-        "rev": "74d075d0d6b249101f52b7c9c2ad9f3967442931",
+        "rev": "86e4c5e574927bbf1f3355718c720b2e6d722a6a",
         "type": "github"
       },
       "original": {
@@ -239,11 +239,11 @@
     },
     "nixpkgs": {
       "locked": {
-        "lastModified": 1798585937,
-        "narHash": "sha256-cFFBlN1oB3vUYCTO5xXnLITRXejvLt/Nu7qx63hJFRs=",
+        "lastModified": 1798707818,
+        "narHash": "sha256-TbqgSnCgbXo0j6r/7eFWSHj5cYQFL4CGfG7kNivfRgU=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "0a961f2ba865a8881a7689536f72d7a37a9b0c9b",
+        "rev": "11059ad89cac3bcc4be50a035eeceb52e0545eec",
         "type": "github"
       },
       "original": {
@@ -326,17 +326,17 @@
         ]
       },
       "locked": {
-        "lastModified": 1792951141,
-        "narHash": "sha256-iSijFkhOnfvZESSZetMm0ApH5ztjf+kyy+5RGAqoRl8=",
+        "lastModified": 1798823570,
+        "narHash": "sha256-IvVHYI8pPn3xry1KqScwIO/9DlZ3TKZ4w45X+uJi1I0=",
         "owner": "lost-rob0t",
         "repo": "prolog-rlm",
-        "rev": "4716ba8aa0bbf3fa1b96d80e8ed8e91d99973c85",
+        "rev": "c54fcfd2bebf1dca9a1eb95fc3afad25feed8f57",
         "type": "github"
       },
       "original": {
         "owner": "lost-rob0t",
         "repo": "prolog-rlm",
-        "rev": "4716ba8aa0bbf3fa1b96d80e8ed8e91d99973c85",
+        "rev": "c54fcfd2bebf1dca9a1eb95fc3afad25feed8f57",
         "type": "github"
       }
     },
@@ -403,11 +403,11 @@
         "nixpkgs": "nixpkgs_2"
       },
       "locked": {
-        "lastModified": 1797531821,
-        "narHash": "sha256-OdL5f08KD57Gw0rJKGnNoJzLlF8Ahcb/VIh+jeU+AoU=",
+        "lastModified": 1798852768,
+        "narHash": "sha256-wdQ2cemCmOkczYfNR6xgUyEEg4KWn4lcZdkBLpN+i+I=",
         "ref": "refs/heads/main",
-        "rev": "05f984b60e37a49365d540f20e67dd0691779cab",
-        "revCount": 130,
+        "rev": "24d68911eda762c41194db8c511c427905ebd9cd",
+        "revCount": 134,
         "type": "git",
         "url": "https://git.starintel.actor/nsaspy/skills"
       },
